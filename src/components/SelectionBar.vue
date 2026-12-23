@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ count: number; totalText: string }>()
+defineProps<{ names: string[]; totalText: string }>()
 const emit = defineEmits<{ clear: []; remove: [] }>()
 </script>
 
@@ -7,10 +7,15 @@ const emit = defineEmits<{ clear: []; remove: [] }>()
   <div class="bar">
     <button type="button" class="clear" aria-label="選択を解除" @click="emit('clear')">解除</button>
     <p class="summary" role="status">
-      <span class="count">選んだ {{ count }} 枚</span>{{ ' ' }}
+      <span class="count">選んだ {{ names.length }} 枚</span>{{ ' ' }}
       <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
     </p>
-    <button type="button" class="remove" aria-label="選んだ付箋を消す" @click="emit('remove')">
+    <button
+      type="button"
+      class="remove"
+      :aria-label="`選んだ付箋を消す: ${names.join('、')}`"
+      @click="emit('remove')"
+    >
       消す
     </button>
   </div>
