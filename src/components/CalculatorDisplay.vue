@@ -13,7 +13,9 @@ const canKeep = computed(() => valueToKeep(state).ok)
 
 <template>
   <div class="display">
-    <p class="line formula" :style="{ '--chars': formula.length }">{{ formula }}</p>
+    <p class="line formula" :style="{ '--chars': formula.length }">
+      <bdi dir="ltr">{{ formula }}</bdi>
+    </p>
     <div class="row">
       <button type="button" class="keep" :disabled="!canKeep" @click="emit('keep')">
         付箋に<br />残す
@@ -82,11 +84,18 @@ const canKeep = computed(() => valueToKeep(state).ok)
   outline-offset: 0.125rem;
 }
 
-/* A digit is at most 0.65em wide, so a long line shrinks to fit instead of overflowing. */
+/*
+ * A digit is at most 0.65em wide, so a long line shrinks to fit instead of overflowing.
+ * A formula stops shrinking at 0.75rem. The right-to-left direction then cuts off its left end,
+ * the oldest part, with an ellipsis; the bdi element keeps the formula itself left to right.
+ */
 .formula {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  direction: rtl;
   height: 1.5rem;
   line-height: 1.5rem;
-  font-size: min(1.125rem, calc(100cqi / (max(var(--chars), 1) * 0.65)));
+  font-size: clamp(0.75rem, calc(100cqi / (max(var(--chars), 1) * 0.65)), 1.125rem);
   color: var(--ink-soft);
 }
 
