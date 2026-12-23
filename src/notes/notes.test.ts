@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import type { Formula } from '../calc/formula'
-import { addNote, pickNotes, removeNotes, renameNote, sumNotes, toggleId } from './notes'
+import {
+  addNote,
+  pickNotes,
+  removeNotes,
+  renameNote,
+  replaceValue,
+  sumNotes,
+  toggleId,
+  withValue,
+} from './notes'
 
 const notesOf = (...values: number[]) => values.map((value, i) => ({ id: String(i), value }))
 
@@ -38,6 +47,48 @@ describe('renameNote', () => {
 
   it('changes nothing when the note is gone', () => {
     expect(renameNote(notesOf(10), 'gone', '昼ごはん')).toEqual(notesOf(10))
+  })
+})
+
+describe('replaceValue', () => {
+  const sum: Formula = { first: 12, steps: [{ operator: 'add', operand: 3 }] }
+  const product: Formula = { first: 12, steps: [{ operator: 'multiply', operand: 3 }] }
+  const before = [
+    { id: 'a', value: 1 },
+    { id: 'b', value: 15, name: '昼ごはん', formula: sum },
+    { id: 'c', value: 15, formula: sum },
+  ]
+
+  it('keeps the id, the name and the order, leaving the given list as it was', () => {
+    const copy = structuredClone(before)
+    expect(replaceValue(before, 'b', 36, product)).toStrictEqual([
+      before[0],
+      { id: 'b', value: 36, name: '昼ごはん', formula: product },
+      before[2],
+    ])
+    expect(before).toEqual(copy)
+  })
+
+  it('takes the formula away when only a number is left', () => {
+    const plain = { first: 9, steps: [] }
+    expect(replaceValue(before, 'b', 9, plain)[1]).toStrictEqual({
+      id: 'b',
+      value: 9,
+      name: '昼ごはん',
+    })
+    expect(replaceValue(before, 'a', 9, plain)[0]).toStrictEqual({ id: 'a', value: 9 })
+  })
+
+  it('changes nothing when the note is gone', () => {
+    expect(replaceValue(before, 'gone', 36, product)).toStrictEqual(before)
+  })
+})
+
+describe('withValue', () => {
+  it('makes a new note, with a formula only when it has steps', () => {
+    const sum: Formula = { first: 12, steps: [{ operator: 'add', operand: 3 }] }
+    expect(withValue({ id: 'a' }, 15, sum)).toStrictEqual({ id: 'a', value: 15, formula: sum })
+    expect(withValue({ id: 'a' }, 5, { first: 5, steps: [] })).toStrictEqual({ id: 'a', value: 5 })
   })
 })
 
