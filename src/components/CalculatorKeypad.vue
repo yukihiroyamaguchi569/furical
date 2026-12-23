@@ -39,7 +39,7 @@ const buttons: KeyButton[] = [
       :key="key"
       type="button"
       :class="['key', look]"
-      :aria-label="label"
+      :aria-label="editing && key === 'clear' ? '選んだ数を 0 にする' : label"
       :disabled="editing && !isEditKey(key)"
       @click="emit('press', key)"
     >
