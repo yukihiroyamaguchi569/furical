@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createFakeStorage } from './fakeStorage'
+import type { Note } from './notes'
 import { loadNotes, NOTES_KEY, saveNotes } from './notesStorage'
 
 const notes = [
@@ -32,6 +33,26 @@ describe('saving and loading', () => {
     expect(items()).toEqual({ [NOTES_KEY]: text })
   })
 
+  it('loads the formula of a note, with every operator', () => {
+    const withFormula: Note = {
+      id: 'c',
+      value: 5.5,
+      name: '昼ごはん',
+      formula: {
+        first: -1 / 3,
+        steps: [
+          { operator: 'add', operand: 3 },
+          { operator: 'subtract', operand: 0.5 },
+          { operator: 'multiply', operand: -2 },
+          { operator: 'divide', operand: 1e12 },
+        ],
+      },
+    }
+    const { getStorage } = createFakeStorage()
+    saveNotes(getStorage, [withFormula, ...notes])
+    expect(loadNotes(getStorage)).toStrictEqual({ notes: [withFormula, ...notes], canSave: true })
+  })
+
   it('starts empty when nothing was saved', () => {
     const { getStorage, items } = createFakeStorage()
     expect(loadNotes(getStorage)).toEqual({ notes: [], canSave: true })
@@ -40,6 +61,30 @@ describe('saving and loading', () => {
 })
 
 describe('unreadable data', () => {
+  it.each([
+    'null',
+    '"12 + 3"',
+    '[]',
+    '{"steps":[]}',
+    '{"first":"12","steps":[]}',
+    '{"first":1e999,"steps":[]}',
+    '{"first":12}',
+    '{"first":12,"steps":{}}',
+    '{"first":12,"steps":[null]}',
+    '{"first":12,"steps":[{"operand":3}]}',
+    '{"first":12,"steps":[{"operator":"power","operand":3}]}',
+    '{"first":12,"steps":[{"operator":"toString","operand":3}]}',
+    '{"first":12,"steps":[{"operator":"add"}]}',
+    '{"first":12,"steps":[{"operator":"add","operand":"3"}]}',
+    '{"first":12,"steps":[{"operator":"add","operand":1e999}]}',
+    '{"first":12,"steps":[{"operator":"add","operand":3},{"operator":"add","operand":null}]}',
+  ])('moves all notes aside when a formula is %s', (formula) => {
+    const text = `{"version":1,"notes":[{"id":"a","value":1},{"id":"b","value":2,"formula":${formula}}]}`
+    const { getStorage, items } = createFakeStorage({ [NOTES_KEY]: text })
+    expect(loadNotes(getStorage)).toEqual({ notes: [], canSave: true })
+    expect(items()).toEqual({ 'furical:notes:broken-1': text })
+  })
+
   it.each([
     '',
     '{"version":1,"notes":[',

@@ -3,6 +3,7 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { version } from '../../package.json'
 import type { CalculationResult } from '../calc/calculate'
 import { formatNumber } from '../calc/formatNumber'
+import { formatFormula } from '../calc/formula'
 import type { Note } from '../notes/notes'
 import NoteCard from './NoteCard.vue'
 import SelectionBar from './SelectionBar.vue'
@@ -22,10 +23,11 @@ const emit = defineEmits<{
 }>()
 
 const cards = computed(() =>
-  notes.map(({ id, value, name = '' }) => ({
+  notes.map(({ id, value, name = '', formula }) => ({
     id,
     name,
     text: formatNumber(value),
+    formula: formula ? formatFormula(formula) : '',
     selected: selectedIds.has(id),
   })),
 )
@@ -75,9 +77,10 @@ async function removeSelected() {
     <p v-if="cards.length === 0" class="empty">計算して「付箋に残す」を押すと、ここに並びます。</p>
     <ul v-else ref="list" class="notes">
       <NoteCard
-        v-for="{ id, text, name, selected } in cards"
+        v-for="{ id, text, formula, name, selected } in cards"
         :key="id"
         :text="text"
+        :formula="formula"
         :name="name"
         :selected="selected"
         @toggle="emit('toggle', id)"

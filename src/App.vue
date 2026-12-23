@@ -32,7 +32,7 @@ function finishTyping(event: MouseEvent) {
 function keepResult() {
   const result = valueToKeep(state.value)
   if (!result.ok) return
-  keep(result.value)
+  keep(result.value, result.formula)
   state.value = initialState
 }
 </script>

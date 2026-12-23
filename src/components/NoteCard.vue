@@ -1,12 +1,22 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef } from 'vue'
 import { cleanName, MAX_NAME_LENGTH } from '../notes/notes'
 
-const { name } = defineProps<{ text: string; name: string; selected: boolean }>()
+/** `name` and `formula` are empty when the note has none. */
+const { text, formula, name } = defineProps<{
+  text: string
+  formula: string
+  name: string
+  selected: boolean
+}>()
 const emit = defineEmits<{ toggle: []; rename: [name: string] }>()
 
 const card = useTemplateRef('card')
 const input = useTemplateRef('input')
+
+const label = computed(() =>
+  [name, formula && `${formula} =`, text].filter((part) => part !== '').join(' '),
+)
 
 /** The selection bar can appear over the pressed note, so bring the note back into view. */
 async function toggle() {
@@ -46,13 +56,8 @@ function saveName() {
       @keydown.enter="finishTyping"
       @blur="saveName"
     />
-    <button
-      type="button"
-      class="note"
-      :aria-pressed="selected"
-      :aria-label="`${name} ${text}`.trim()"
-      @click="toggle"
-    >
+    <button type="button" class="note" :aria-pressed="selected" :aria-label="label" @click="toggle">
+      <span v-if="formula" class="note-formula">{{ formula }}</span>
       <span class="amount" :style="{ '--chars': text.length }">{{ text }}</span>
     </button>
     <span v-if="selected" class="check" aria-hidden="true">✓</span>
@@ -62,6 +67,8 @@ function saveName() {
 <style scoped>
 .card {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   position: relative;
   border-radius: 0.125rem;
   background: var(--note);
@@ -111,8 +118,12 @@ function saveName() {
   box-shadow: inset 0 -0.125rem var(--accent);
 }
 
+/* In a row with a taller note, the button fills the card and the amount stays at the bottom. */
 .note {
-  height: 2.75rem;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
   padding: 0 0.75rem;
   text-align: right;
 }
@@ -136,7 +147,20 @@ function saveName() {
   pointer-events: none;
 }
 
+.note-formula {
+  overflow: hidden;
+  /* Moves into the space above the digits of the amount. */
+  margin-bottom: -0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
 .amount {
+  line-height: 2.75rem;
   font-size: min(1.375rem, calc((100cqi - 1.5rem) / (var(--chars) * 0.65)));
   font-weight: 600;
   font-variant-numeric: tabular-nums;

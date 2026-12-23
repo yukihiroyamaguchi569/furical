@@ -264,7 +264,31 @@ describe('value to keep on a sticky note', () => {
     ['2 ÷ 3 =', 0.666666666667],
     ['1 ÷ 3 × 3 =', 1],
   ])('%s → %d', (sequence, value) => {
-    expect(valueToKeep(pressAll(sequence))).toEqual({ ok: true, value })
+    expect(valueToKeep(pressAll(sequence))).toMatchObject({ ok: true, value })
+  })
+
+  const sum = { first: 12, steps: [{ operator: 'add', operand: 3 }] }
+  const product = { first: 12, steps: [...sum.steps, { operator: 'multiply', operand: 500 }] }
+
+  it.each([
+    ['12 + 3 × 500 =', product],
+    ['12 + 3 × 500', product],
+    ['12 + 3 ×', sum],
+    ['12 + 3 = ×', sum],
+    ['1200', { first: 1200, steps: [] }],
+    ['1200 =', { first: 1200, steps: [] }],
+    ['1200 −', { first: 1200, steps: [] }],
+    ['12 + 3 = ±', { first: -15, steps: [] }],
+  ])('%s comes with its formula', (sequence, formula) => {
+    expect(valueToKeep(pressAll(sequence))).toMatchObject({ ok: true, formula })
+  })
+
+  it('rounds the value but not the formula', () => {
+    expect(valueToKeep(pressAll('1 ÷ 3 = ± × 1 ='))).toEqual({
+      ok: true,
+      value: -0.333333333333,
+      formula: { first: -1 / 3, steps: [{ operator: 'multiply', operand: 1 }] },
+    })
   })
 
   it.each(['5 ÷ 0', '5 ÷ 0 ='])('%s cannot be kept', (sequence) => {

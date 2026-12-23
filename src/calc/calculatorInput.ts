@@ -9,7 +9,8 @@ export type CalculatorKey =
 
 /** `left` is the value of `formula`, not rounded. */
 type Pending = { left: number; formula: Formula; operator: Operator }
-type FailureReason = Extract<CalculationResult, { ok: false }>['reason']
+type FailedCalculation = Extract<CalculationResult, { ok: false }>
+type FailureReason = FailedCalculation['reason']
 
 /** The user is typing a number. `entry` is the text as typed, such as `1.` or `-0`. */
 type Entering = { kind: 'entering'; pending: Pending | null; entry: string }
@@ -53,15 +54,21 @@ export function pressKey(state: CalculatorState, key: CalculatorKey): Calculator
   }
 }
 
-/** The value to keep on a sticky note, rounded exactly as it is displayed. */
-export function valueToKeep(state: CalculatorState): CalculationResult {
+/**
+ * What to keep on a sticky note: the value, rounded exactly as it is displayed, and the formula
+ * that led to it, not rounded and without an operator that has no right number yet.
+ */
+export function valueToKeep(
+  state: CalculatorState,
+): { ok: true; value: number; formula: Formula } | FailedCalculation {
   if (state.kind === 'awaiting-right') {
-    return { ok: true, value: roundForDisplay(state.pending.left) }
+    const { left, formula } = state.pending
+    return { ok: true, value: roundForDisplay(left), formula }
   }
   const settled = state.kind === 'entering' ? settle(state) : state
   return settled.kind === 'failure'
     ? { ok: false, reason: settled.reason }
-    : { ok: true, value: roundForDisplay(settled.value) }
+    : { ok: true, value: roundForDisplay(settled.value), formula: settled.formula }
 }
 
 /** The number being typed, or a new one when the user is not typing. */

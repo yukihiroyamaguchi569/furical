@@ -1,4 +1,5 @@
-export type Operator = 'add' | 'subtract' | 'multiply' | 'divide'
+export const operators = ['add', 'subtract', 'multiply', 'divide'] as const
+export type Operator = (typeof operators)[number]
 
 export type CalculationResult =
   { ok: true; value: number } | { ok: false; reason: 'divide-by-zero' | 'not-finite' }
