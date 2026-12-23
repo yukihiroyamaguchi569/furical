@@ -25,10 +25,12 @@ beforeEach(() => {
 
 afterEach(() => app.unmount())
 
-/** Presses the buttons that show these texts. */
+/** Presses the buttons that show these texts. A note can show the same text as a key. */
 async function press(...texts: string[]) {
   for (const text of texts) {
-    const button = [...root.querySelectorAll('button')].find((b) => b.textContent?.trim() === text)
+    const button = [...root.querySelectorAll<HTMLButtonElement>('button:not(.note)')].find(
+      (b) => b.textContent?.trim() === text,
+    )
     if (!button) throw new Error(`No button: ${text}`)
     button.click()
   }
@@ -216,5 +218,61 @@ describe('selecting notes', () => {
     expect(list.scrollTop).toBe(40)
     await press('7', '付箋に残す')
     expect(list.scrollTop).toBe(0)
+  })
+})
+
+describe('deleting the selected notes', () => {
+  beforeEach(async () => {
+    await press('5', '00', '付箋に残す', '9', '8', '0', '付箋に残す', '3', '付箋に残す')
+  })
+
+  it('deletes only the selected notes, for good, and ends the selection', async () => {
+    await tapNotes(0, 2)
+    await press('消す')
+    expect(notes()).toEqual(['980'])
+    expect(total()).toBe('980')
+    expect(pressed()).toEqual([false])
+    expect(bar()).toBeUndefined()
+    reopen()
+    expect(notes()).toEqual(['980'])
+  })
+
+  it('moves the focus to the new total, which a screen reader then reads', async () => {
+    document.body.append(root)
+    await tapNotes(0, 2)
+    await press('消す')
+    expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe('全部 980')
+    root.remove()
+  })
+
+  it('explains itself again when every note is deleted', async () => {
+    await tapNotes(0, 1, 2)
+    await press('消す')
+    expect(notes()).toEqual([])
+    expect(total()).toBe('0')
+    expect(root.querySelector('.empty')).not.toBeNull()
+    reopen()
+    expect(notes()).toEqual([])
+  })
+
+  it('warns when the deletion cannot be saved', async () => {
+    const saved = fake.items()
+    fake.fail('setItem')
+    await tapNotes(0)
+    await press('消す')
+    expect(notes()).toEqual(['980', '500'])
+    expect(root.querySelector('[role=alert]')).not.toBeNull()
+    expect(fake.items()).toEqual(saved)
+  })
+
+  it('leaves the calculator and the scroll position as they are', async () => {
+    const list = root.querySelector('.notes')
+    if (!list) throw new Error('No list')
+    list.scrollTop = 40
+    await press('1', '2', '+', '3')
+    await tapNotes(0)
+    await press('消す')
+    expect(formula()).toBe('12 + 3')
+    expect(list.scrollTop).toBe(40)
   })
 })
