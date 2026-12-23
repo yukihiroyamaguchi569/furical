@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import { version } from '../../package.json'
 import type { CalculationResult } from '../calc/calculate'
 import { formatNumber } from '../calc/formatNumber'
 import type { Note } from '../notes/notes'
@@ -62,6 +63,7 @@ async function removeSelected() {
   <section class="board" aria-label="付箋">
     <header class="header">
       <h1 class="title">ふりかる</h1>
+      <span class="version">{{ version }}</span>
       <h2 ref="totalHeading" class="total" tabindex="-1">
         全部
         <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
@@ -114,6 +116,12 @@ async function removeSelected() {
   color: var(--accent);
 }
 
+.version {
+  margin-left: -0.625rem;
+  font-size: 0.6875rem;
+  color: var(--ink-soft);
+}
+
 .total {
   display: flex;
   align-items: baseline;
@@ -131,9 +139,9 @@ async function removeSelected() {
 }
 
 /* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. The rest of the header
-   takes 8rem. */
+   takes 9.5rem. */
 .sum {
-  font-size: min(1.5rem, calc((100cqi - 8rem) / (var(--chars) * 0.65)));
+  font-size: min(1.5rem, calc((100cqi - 9.5rem) / (var(--chars) * 0.65)));
   white-space: nowrap;
 }
 

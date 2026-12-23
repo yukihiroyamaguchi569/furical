@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createApp, nextTick, type App as VueApp } from 'vue'
 import App from './App.vue'
+import { version } from '../package.json'
 import { createFakeStorage } from './notes/fakeStorage'
 
 let app: VueApp
@@ -59,6 +60,10 @@ const value = () => root.querySelector('output')?.textContent
 const formula = () => root.querySelector('.formula')?.textContent
 
 describe('calculator screen', () => {
+  it('shows the version', () => {
+    expect(root.querySelector('.version')?.textContent).toBe(version)
+  })
+
   it('starts at 0 without a formula', () => {
     expect(value()).toBe('0')
     expect(formula()).toBe('')
