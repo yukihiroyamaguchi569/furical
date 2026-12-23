@@ -237,6 +237,14 @@ describe('deleting the selected notes', () => {
     expect(notes()).toEqual(['980'])
   })
 
+  it('moves the focus to the new total, which a screen reader then reads', async () => {
+    document.body.append(root)
+    await tapNotes(0, 2)
+    await press('消す')
+    expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe('全部 980')
+    root.remove()
+  })
+
   it('explains itself again when every note is deleted', async () => {
     await tapNotes(0, 1, 2)
     await press('消す')

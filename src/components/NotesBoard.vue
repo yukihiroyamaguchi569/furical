@@ -25,6 +25,7 @@ function formatTotal(result: CalculationResult): string {
 }
 
 const list = useTemplateRef('list')
+const totalHeading = useTemplateRef('totalHeading')
 
 // A new note is the first one, so show the top of the list.
 watch(
@@ -42,13 +43,20 @@ async function toggleNote(id: string, event: MouseEvent) {
   await nextTick()
   if (button instanceof HTMLElement) button.scrollIntoView({ block: 'nearest' })
 }
+
+/** The pressed button disappears, so move the focus on; a screen reader then reads the new total. */
+async function removeSelected() {
+  emit('removeSelected')
+  await nextTick()
+  totalHeading.value?.focus()
+}
 </script>
 
 <template>
   <section class="board" aria-label="付箋">
     <header class="header">
       <h1 class="title">ふりかる</h1>
-      <h2 class="total">
+      <h2 ref="totalHeading" class="total" tabindex="-1">
         全部
         <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
       </h2>
@@ -70,7 +78,7 @@ async function toggleNote(id: string, event: MouseEvent) {
       :count="selectedIds.size"
       :total-text="selectedTotalText"
       @clear="emit('clearSelection')"
-      @remove="emit('removeSelected')"
+      @remove="removeSelected"
     />
   </section>
 </template>
@@ -105,6 +113,7 @@ async function toggleNote(id: string, event: MouseEvent) {
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  outline: none;
 }
 
 /* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. The rest of the header
