@@ -1,17 +1,30 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { initialState, pressKey, type CalculatorState } from './calc/calculatorInput'
+import { initialState, pressKey, valueToKeep, type CalculatorState } from './calc/calculatorInput'
 import CalculatorDisplay from './components/CalculatorDisplay.vue'
 import CalculatorKeypad from './components/CalculatorKeypad.vue'
+import NotesBoard from './components/NotesBoard.vue'
+import type { GetStorage } from './notes/notesStorage'
+import { useNotes } from './notes/useNotes'
+
+const props = defineProps<{ getStorage: GetStorage; createId: () => string }>()
 
 const state = ref<CalculatorState>(initialState)
+const { notes, total, saveFailed, keep } = useNotes(props.getStorage, props.createId)
+
+function keepResult() {
+  const result = valueToKeep(state.value)
+  if (!result.ok) return
+  keep(result.value)
+  state.value = initialState
+}
 </script>
 
 <template>
   <main class="screen">
-    <h1 class="title">ふりかる</h1>
+    <NotesBoard :notes="notes" :total="total" :save-failed="saveFailed" />
     <section class="calculator" aria-label="電卓">
-      <CalculatorDisplay :state="state" />
+      <CalculatorDisplay :state="state" @keep="keepResult" />
       <CalculatorKeypad @press="state = pressKey(state, $event)" />
     </section>
   </main>
@@ -26,6 +39,7 @@ const state = ref<CalculatorState>(initialState)
   --key: #e9f2ef;
   --accent: #0b6e61;
   --accent-soft: #c9e6df;
+  --note: #ffe48a;
   font-family: system-ui, sans-serif;
   color: var(--ink);
   background: var(--board);
@@ -36,11 +50,11 @@ body {
   margin: 0;
 }
 
-/* The first row is the space for sticky notes; the calculator keeps to the bottom. */
+/* Only the notes in the first row scroll; the calculator keeps to the bottom. */
 .screen {
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: 1fr auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: 100dvh;
   max-width: 30rem;
   margin: 0 auto;
@@ -49,14 +63,6 @@ body {
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-}
-
-.title {
-  margin: 0;
-  padding: 0.75rem 1rem;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  color: var(--accent);
 }
 
 .calculator {

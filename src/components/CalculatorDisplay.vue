@@ -1,21 +1,30 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { displayText, formulaText } from '../calc/calculatorDisplay'
-import type { CalculatorState } from '../calc/calculatorInput'
+import { valueToKeep, type CalculatorState } from '../calc/calculatorInput'
 
 const { state } = defineProps<{ state: CalculatorState }>()
+const emit = defineEmits<{ keep: [] }>()
 
 const formula = computed(() => formulaText(state))
 const value = computed(() => (state.kind === 'failure' ? null : displayText(state)))
+const canKeep = computed(() => valueToKeep(state).ok)
 </script>
 
 <template>
   <div class="display">
     <p class="line formula" :style="{ '--chars': formula.length }">{{ formula }}</p>
-    <output v-if="value !== null" class="line value" :style="{ '--chars': value.length }">{{
-      value
-    }}</output>
-    <output v-else class="line failure">計算できません</output>
+    <div class="row">
+      <button type="button" class="keep" :disabled="!canKeep" @click="emit('keep')">
+        付箋に<br />残す
+      </button>
+      <div class="result">
+        <output v-if="value !== null" class="line value" :style="{ '--chars': value.length }">{{
+          value
+        }}</output>
+        <output v-else class="line failure">計算できません</output>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -31,6 +40,46 @@ const value = computed(() => (state.kind === 'failure' ? null : displayText(stat
   display: block;
   margin: 0;
   white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.result {
+  container-type: inline-size;
+  flex: 1;
+}
+
+.keep {
+  padding: 0.375rem 0.75rem;
+  border: 0;
+  border-radius: 0.125rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: inherit;
+  background: var(--note);
+  box-shadow: 0 0.125rem 0.25rem rgb(22 50 46 / 14%);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.keep:active {
+  transform: scale(0.95);
+}
+
+.keep:disabled {
+  opacity: 0.4;
+  transform: none;
+}
+
+.keep:focus-visible {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0.125rem;
 }
 
 /* A digit is at most 0.65em wide, so a long line shrinks to fit instead of overflowing. */

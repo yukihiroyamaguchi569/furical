@@ -24,6 +24,7 @@ export function createFakeStorage(items: Record<string, string> = {}) {
   return {
     getStorage: () => storage,
     fail: (method: keyof typeof storage) => failing.add(method),
+    recover: (method: keyof typeof storage) => failing.delete(method),
     items: () => Object.fromEntries(map),
   }
 }
