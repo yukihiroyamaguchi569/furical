@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { addNote, pickNotes, sumNotes, toggleId, type Note } from './notes'
+import { addNote, pickNotes, removeNotes, sumNotes, toggleId, type Note } from './notes'
 import { loadNotes, saveNotes, type GetStorage } from './notesStorage'
 
 /** The notes on the screen, saved after every change, and which are selected, never saved. */
@@ -9,9 +9,18 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
   const saveFailed = ref(false)
   const selectedIds = ref<ReadonlySet<string>>(new Set())
 
-  function keep(value: number) {
-    notes.value = addNote(notes.value, { id: createId(), value })
+  function change(next: Note[]) {
+    notes.value = next
     saveFailed.value = !loaded.canSave || !saveNotes(getStorage, notes.value)
+  }
+
+  function keep(value: number) {
+    change(addNote(notes.value, { id: createId(), value }))
+  }
+
+  function removeSelected() {
+    change(removeNotes(notes.value, selectedIds.value))
+    clearSelection()
   }
 
   function toggle(id: string) {
@@ -31,5 +40,6 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
     selectedTotal: computed(() => sumNotes(pickNotes(notes.value, selectedIds.value))),
     toggle,
     clearSelection,
+    removeSelected,
   }
 }

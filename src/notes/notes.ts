@@ -11,6 +11,10 @@ export function pickNotes(notes: Note[], ids: ReadonlySet<string>): Note[] {
   return notes.filter(({ id }) => ids.has(id))
 }
 
+export function removeNotes(notes: Note[], ids: ReadonlySet<string>): Note[] {
+  return notes.filter(({ id }) => !ids.has(id))
+}
+
 /** Adds the id, or takes it out when it is already there. */
 export function toggleId(ids: ReadonlySet<string>, id: string): ReadonlySet<string> {
   const next = new Set(ids)

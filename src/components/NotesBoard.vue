@@ -12,7 +12,7 @@ const { notes, total, selectedIds, selectedTotal } = defineProps<{
   selectedIds: ReadonlySet<string>
   selectedTotal: CalculationResult
 }>()
-const emit = defineEmits<{ toggle: [id: string]; clearSelection: [] }>()
+const emit = defineEmits<{ toggle: [id: string]; clearSelection: []; removeSelected: [] }>()
 
 const cards = computed(() =>
   notes.map(({ id, value }) => ({ id, text: formatNumber(value), selected: selectedIds.has(id) })),
@@ -70,6 +70,7 @@ async function toggleNote(id: string, event: MouseEvent) {
       :count="selectedIds.size"
       :total-text="selectedTotalText"
       @clear="emit('clearSelection')"
+      @remove="emit('removeSelected')"
     />
   </section>
 </template>
