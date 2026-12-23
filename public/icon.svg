@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Source of the PNG icons beside this file. The corners stay square: iOS rounds them. -->
+  <rect width="512" height="512" fill="#0b6e61" />
+  <g transform="rotate(-6 256 256)">
+    <path d="M86 86H426V326L326 426H86Z" fill="#ffe48a" />
+    <path d="M426 326H326V426Z" fill="#d9b44a" />
+    <path
+      d="M124 238H220M172 190V286M288 210H388M288 266H388"
+      stroke="#16322e"
+      stroke-width="34"
+      stroke-linecap="round"
+    />
+  </g>
+</svg>

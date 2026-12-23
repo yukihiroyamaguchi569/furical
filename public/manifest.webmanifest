@@ -1,0 +1,13 @@
+{
+  "name": "ふりかる",
+  "short_name": "ふりかる",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#dfeeea",
+  "theme_color": "#dfeeea",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
