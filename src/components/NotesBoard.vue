@@ -116,6 +116,11 @@ async function removeSelected() {
   outline: none;
 }
 
+.total:focus-visible {
+  outline: 0.1875rem solid var(--accent);
+  outline-offset: 0.125rem;
+}
+
 /* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. The rest of the header
    takes 8rem. */
 .sum {
