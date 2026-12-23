@@ -1,11 +1,20 @@
 <script setup lang="ts">
 defineProps<{ names: string[]; totalText: string }>()
-const emit = defineEmits<{ clear: []; remove: [] }>()
+const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
 </script>
 
 <template>
   <div class="bar">
     <button type="button" class="clear" aria-label="選択を解除" @click="emit('clear')">解除</button>
+    <button
+      v-if="names.length === 1"
+      type="button"
+      class="edit"
+      :aria-label="`選んだ付箋を直す: ${names[0]}`"
+      @click="emit('edit')"
+    >
+      直す
+    </button>
     <p class="summary" role="status">
       <span class="count">選んだ {{ names.length }} 枚</span>{{ ' ' }}
       <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
@@ -35,6 +44,7 @@ const emit = defineEmits<{ clear: []; remove: [] }>()
 }
 
 .clear,
+.edit,
 .remove {
   padding: 0 1rem;
   border: 0;
@@ -48,6 +58,13 @@ const emit = defineEmits<{ clear: []; remove: [] }>()
 .clear {
   border-right: 0.0625rem solid rgb(255 255 255 / 30%);
   background: transparent;
+}
+
+/* Next to the harmless button, away from the red one. */
+.edit {
+  margin-left: -0.75rem;
+  font-weight: 700;
+  background: var(--accent);
 }
 
 /* At the far end from the harmless button, and the only red one. */
@@ -66,6 +83,7 @@ const emit = defineEmits<{ clear: []; remove: [] }>()
 }
 
 .clear:focus-visible,
+.edit:focus-visible,
 .remove:focus-visible {
   outline: 0.1875rem solid var(--note);
   outline-offset: -0.1875rem;

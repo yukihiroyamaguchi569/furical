@@ -1,0 +1,205 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createApp, nextTick, type App as VueApp } from 'vue'
+import App from './App.vue'
+import { createFakeStorage } from './notes/fakeStorage'
+
+let app: VueApp
+let root: HTMLElement
+let nextId = 1
+let fake: ReturnType<typeof createFakeStorage>
+
+function mountApp() {
+  root = document.createElement('div')
+  document.body.append(root)
+  app = createApp(App, { getStorage: fake.getStorage, createId: () => `id-${nextId++}` })
+  app.mount(root)
+}
+
+function unmountApp() {
+  app.unmount()
+  root.remove()
+}
+
+/** Presses the buttons that show these texts. A note can show the same text as a key. */
+async function press(...texts: string[]) {
+  for (const text of texts) {
+    const button = [...root.querySelectorAll<HTMLButtonElement>('button:not(.note)')].find(
+      (b) => b.textContent?.trim() === text,
+    )
+    if (!button) throw new Error(`No button: ${text}`)
+    button.click()
+  }
+  await nextTick()
+}
+
+/** Taps the note at this place in the list. */
+async function tapNote(place: number) {
+  root.querySelectorAll<HTMLButtonElement>('.note')[place]?.click()
+  await nextTick()
+}
+
+const textOf = (selector: string) =>
+  root.querySelector(selector)?.textContent?.replace(/\s+/g, ' ').trim()
+const pressed = () =>
+  [...root.querySelectorAll('.note')].map((note) => note.getAttribute('aria-pressed') === 'true')
+
+describe('changing the numbers of a note', () => {
+  const labels = () =>
+    [...root.querySelectorAll('.note')].map((note) => note.getAttribute('aria-label'))
+  const has = (text: string) =>
+    [...root.querySelectorAll('button')].some((b) => b.textContent?.trim() === text)
+  const blocked = () => [...root.querySelectorAll<HTMLElement>('.card')].map((card) => card.inert)
+  const answer = () => textOf('.editor output')
+
+  /** Presses the numbers of the formula at these places. */
+  async function tapNumber(place: number) {
+    root.querySelectorAll<HTMLButtonElement>('.chip')[place]?.click()
+    await nextTick()
+  }
+
+  // From the top: 100, お弁当 (12 + 3) × 500 = 7,500, 120 × 15 = 1,800.
+  beforeEach(async () => {
+    fake = createFakeStorage()
+    mountApp()
+    await press('1', '2', '0', '×', '1', '5', '付箋に残す')
+    await press('1', '2', '+', '3', '×', '5', '00', '付箋に残す')
+    const box = root.querySelector<HTMLInputElement>('.name')
+    if (!box) throw new Error('No name box')
+    box.value = 'お弁当'
+    box.dispatchEvent(new Event('blur'))
+    await press('1', '00', '付箋に残す')
+  })
+  afterEach(unmountApp)
+
+  it('is offered only while exactly one note is selected', async () => {
+    expect(has('直す')).toBe(false)
+    await tapNote(1)
+    expect([...root.querySelectorAll('.bar button')].map((b) => b.textContent?.trim())).toEqual([
+      '解除',
+      '直す',
+      '消す',
+    ])
+    await tapNote(0)
+    expect(has('直す')).toBe(false)
+    await tapNote(0)
+    expect(has('直す')).toBe(true)
+  })
+
+  it('changes the note, the total and the saved notes only with 決定', async () => {
+    const saved = fake.items()
+    await tapNote(1)
+    await press('直す')
+    expect(textOf('.editing-status')).toBe('「お弁当」を直しています')
+    expect(root.querySelector('.bar')).toBeNull()
+    await tapNumber(1)
+    await press('5')
+    expect(answer()).toBe('8,500')
+    expect(labels()[1]).toBe('お弁当 (12 + 3) × 500 = 7,500')
+    expect(textOf('.sum')).toBe('9,400')
+    expect(fake.items()).toEqual(saved)
+
+    await press('決定')
+    const changed = ['100', 'お弁当 (12 + 5) × 500 = 8,500', '120 × 15 = 1,800']
+    expect(labels()).toEqual(changed)
+    expect(textOf('.sum')).toBe('10,400')
+    expect(pressed()).toEqual([false, false, false])
+    expect(root.querySelector('.editor')).toBeNull()
+    expect(document.activeElement).toBe(root.querySelectorAll('.note')[1])
+    unmountApp()
+    mountApp()
+    expect(labels()).toEqual(changed)
+  })
+
+  it('changes nothing with やめる, and keeps the note selected', async () => {
+    const saved = fake.items()
+    const before = labels()
+    await tapNote(1)
+    await press('直す', '9')
+    await press('やめる')
+    expect(labels()).toEqual(before)
+    expect(fake.items()).toEqual(saved)
+    expect(pressed()).toEqual([false, true, false])
+    expect(textOf('.bar [role=status]')).toBe('選んだ 1 枚 7,500')
+    expect(document.activeElement).toBe(root.querySelectorAll('.note')[1])
+
+    // It starts again from the note, not from what was typed before.
+    await press('直す')
+    expect(answer()).toBe('7,500')
+  })
+
+  it('ignores the operators and =', async () => {
+    await tapNote(1)
+    await press('直す', '9')
+    const before = root.querySelector('.editor')?.textContent
+    await press('+', '−', '×', '÷', '=')
+    expect(root.querySelector('.editor')?.textContent).toBe(before)
+    expect(root.querySelectorAll('.keypad button:disabled')).toHaveLength(5)
+  })
+
+  it('changes a plain number, which still has no formula', async () => {
+    await tapNote(0)
+    await press('直す')
+    expect(textOf('.editing-status')).toBe('「100」を直しています')
+    await press('2', '5', '決定')
+    expect(labels()[0]).toBe('25')
+    expect(root.querySelector('.card .note-formula')?.textContent).toBe('(12 + 3) × 500')
+    expect(textOf('.sum')).toBe('9,325')
+  })
+
+  it('cannot confirm a division by 0', async () => {
+    await press('6', '÷', '2', '付箋に残す')
+    const saved = fake.items()
+    await tapNote(0)
+    await press('直す')
+    await tapNumber(1)
+    await press('0')
+    expect(answer()).toBe('計算できません')
+    await press('決定')
+    expect(root.querySelector('.editor')).not.toBeNull()
+    expect(labels()[0]).toBe('6 ÷ 2 = 3')
+    expect(fake.items()).toEqual(saved)
+  })
+
+  it.each(['やめる', '決定'])('goes on with the calculation from before after %s', async (end) => {
+    await press('7', '+', '8')
+    await tapNote(1)
+    await press('直す', '9')
+    await press(end)
+    expect(textOf('.formula')).toBe('7 + 8')
+    await press('1', '=')
+    expect(textOf('output')).toBe('88')
+  })
+
+  it('blocks every note while editing, and marks only the one', async () => {
+    expect(blocked()).toEqual([false, false, false])
+    await tapNote(1)
+    await press('直す')
+    expect(blocked()).toEqual([true, true, true])
+    expect(has('消す')).toBe(false)
+    const marked = [...root.querySelectorAll('.card')].map((c) => c.classList.contains('editing'))
+    expect(marked).toEqual([false, true, false])
+    await press('やめる')
+    expect(blocked()).toEqual([false, false, false])
+  })
+
+  it('keeps the name that was being typed when 直す is pressed', async () => {
+    await tapNote(0)
+    const box = root.querySelector<HTMLInputElement>('.name')
+    if (!box) throw new Error('No name box')
+    box.focus()
+    box.value = '切手'
+    await press('直す', '5')
+    await press('決定')
+    expect(labels()[0]).toBe('切手 5')
+  })
+
+  it('warns when the change cannot be saved', async () => {
+    fake.fail('setItem')
+    await tapNote(0)
+    await press('直す', '5')
+    await press('決定')
+    expect(labels()[0]).toBe('5')
+    expect(root.querySelector('[role=alert]')).not.toBeNull()
+  })
+})

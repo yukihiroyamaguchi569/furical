@@ -1,18 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, useTemplateRef } from 'vue'
+import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { cleanName, MAX_NAME_LENGTH } from '../notes/notes'
 
 /** `name` and `formula` are empty when the note has none. */
-const { text, formula, name } = defineProps<{
+const { text, formula, name, editing } = defineProps<{
   text: string
   formula: string
   name: string
   selected: boolean
+  editing: boolean
 }>()
 const emit = defineEmits<{ toggle: []; rename: [name: string] }>()
 
 const card = useTemplateRef('card')
 const input = useTemplateRef('input')
+const button = useTemplateRef('button')
 
 const label = computed(() =>
   [name, formula && `${formula} =`, text].filter((part) => part !== '').join(' '),
@@ -24,6 +26,17 @@ async function toggle() {
   await nextTick()
   card.value?.scrollIntoView({ block: 'nearest' })
 }
+
+watch(
+  () => editing,
+  (isEditing) => {
+    if (!isEditing) return button.value?.focus()
+    card.value?.scrollIntoView({ block: 'nearest' })
+    // Where the list is lower than the note, the formula and the amount matter most.
+    button.value?.scrollIntoView({ block: 'nearest' })
+  },
+  { flush: 'post' },
+)
 
 /** Ends typing on Enter, but not on the Enter that confirms a Japanese conversion. */
 function finishTyping(event: KeyboardEvent) {
@@ -42,7 +55,7 @@ function saveName() {
 </script>
 
 <template>
-  <li ref="card" class="card" :class="{ selected }">
+  <li ref="card" class="card" :class="{ selected, editing }">
     <input
       ref="input"
       class="name"
@@ -56,11 +69,18 @@ function saveName() {
       @keydown.enter="finishTyping"
       @blur="saveName"
     />
-    <button type="button" class="note" :aria-pressed="selected" :aria-label="label" @click="toggle">
+    <button
+      ref="button"
+      type="button"
+      class="note"
+      :aria-pressed="selected"
+      :aria-label="label"
+      @click="toggle"
+    >
       <span v-if="formula" class="note-formula">{{ formula }}</span>
       <span class="amount" :style="{ '--chars': text.length }">{{ text }}</span>
     </button>
-    <span v-if="selected" class="check" aria-hidden="true">✓</span>
+    <span v-if="selected && !editing" class="check" aria-hidden="true">✓</span>
   </li>
 </template>
 
@@ -78,6 +98,12 @@ function saveName() {
 
 .card.selected {
   box-shadow: 0 0 0 0.125rem var(--accent);
+}
+
+.card.editing {
+  outline: 0.125rem dashed var(--accent);
+  outline-offset: 0.0625rem;
+  box-shadow: none;
 }
 
 .name,

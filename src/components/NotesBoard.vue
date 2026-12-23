@@ -8,17 +8,20 @@ import type { Note } from '../notes/notes'
 import NoteCard from './NoteCard.vue'
 import SelectionBar from './SelectionBar.vue'
 
+/** While `editing`, the calculator changes the only selected note, and no note can be touched. */
 const { notes, total, selectedIds, selectedTotal } = defineProps<{
   notes: Note[]
   total: CalculationResult
   saveFailed: boolean
   selectedIds: ReadonlySet<string>
   selectedTotal: CalculationResult
+  editing: boolean
 }>()
 const emit = defineEmits<{
   toggle: [id: string]
   rename: [id: string, name: string]
   clearSelection: []
+  editSelected: []
   removeSelected: []
 }>()
 
@@ -83,15 +86,22 @@ async function removeSelected() {
         :formula="formula"
         :name="name"
         :selected="selected"
+        :editing="editing && selected"
+        :inert="editing || undefined"
         @toggle="emit('toggle', id)"
         @rename="emit('rename', id, $event)"
       />
     </ul>
+    <p v-if="editing" class="editing-status" role="status">
+      「<span class="target">{{ selectedNames[0] }}</span
+      >」を直しています
+    </p>
     <SelectionBar
-      v-if="selectedIds.size > 0"
+      v-else-if="selectedIds.size > 0"
       :names="selectedNames"
       :total-text="selectedTotalText"
       @clear="emit('clearSelection')"
+      @edit="emit('editSelected')"
       @remove="removeSelected"
     />
   </section>
@@ -175,5 +185,20 @@ async function removeSelected() {
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
+}
+
+.editing-status {
+  display: flex;
+  margin: 0 1rem 0.375rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.target {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>
