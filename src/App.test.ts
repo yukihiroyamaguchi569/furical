@@ -57,7 +57,7 @@ async function tapNotes(...places: number[]) {
 }
 const total = () => root.querySelector('.sum')?.textContent
 const value = () => root.querySelector('output')?.textContent
-const formula = () => root.querySelector('.formula')?.textContent
+const formula = () => root.querySelector('.formula')?.textContent?.trim()
 
 describe('calculator screen', () => {
   it('shows the version', () => {
@@ -76,6 +76,22 @@ describe('calculator screen', () => {
 
     await press('=')
     expect(value()).toBe('980')
+  })
+
+  it('shows the whole formula in the order typed, with parentheses', async () => {
+    await press('1', '2', '+', '3', '×')
+    expect(formula()).toBe('(12 + 3) ×')
+    await press('5', '00')
+    expect(formula()).toBe('(12 + 3) × 500')
+    await press('=')
+    expect(formula()).toBe('(12 + 3) × 500')
+    expect(value()).toBe('7,500')
+  })
+
+  it('has the whole text of a long formula, for a screen reader', async () => {
+    await press('1')
+    for (let i = 0; i < 40; i++) await press('+', '1')
+    expect(formula()).toBe(`1${' + 1'.repeat(40)}`)
   })
 
   it('says that it cannot divide by 0, and recovers with C', async () => {

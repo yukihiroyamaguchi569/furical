@@ -191,16 +191,59 @@ describe('formula', () => {
     ['1200 − 1.50', '1,200 − 1.50'],
     ['1200 − 220 =', '1,200 − 220'],
     ['1200 − 220 = =', '1,200 − 220'],
-    ['1200 − 220 = +', '980 +'],
+    ['1200 − 220 = +', '1,200 − 220 +'],
     ['1200 − 220 = 5', ''],
     ['1200 − 220 = ±', ''],
-    ['2 + 3 × 4', '5 × 4'],
     ['6 ÷ 2 ± =', '6 ÷ -2'],
-    ['1 ÷ 3 ×', '0.333333333333 ×'],
-    ['5 ÷ 0 =', '5 ÷ 0'],
+    ['1 ÷ 3 ×', '1 ÷ 3 ×'],
     ['5 =', ''],
+    // The whole formula, with the number as it is typed.
+    ['12 + 3 ×', '(12 + 3) ×'],
+    ['12 + 3 × 50', '(12 + 3) × 50'],
+    ['12 + 3 × 1.', '(12 + 3) × 1.'],
+    ['12 + 3 × 500 =', '(12 + 3) × 500'],
+    ['12 × 3 + 500 =', '12 × 3 + 500'],
+    ['12 + 3 × ±', '(12 + 3) × -0'],
+    // Another operator replaces the last one, and its parentheses.
+    ['12 + 3 × +', '12 + 3 +'],
+    ['12 + 3 + ×', '(12 + 3) ×'],
+    ['12 + ×', '12 ×'],
+    // After =
+    ['12 + 3 = ×', '(12 + 3) ×'],
+    ['12 + 3 = × 500 =', '(12 + 3) × 500'],
+    ['12 + 3 = 4 × 5', '4 × 5'],
+    ['12 + 3 = ± × 2', '-15 × 2'],
+    ['5 = + 1', '5 + 1'],
+    ['1 ÷ 3 = ± +', '-0.333333333333 +'],
+    // A failure keeps the step that failed. A new number starts a new formula.
+    ['5 ÷ 0 =', '5 ÷ 0'],
+    ['12 + 3 ÷ 0 =', '(12 + 3) ÷ 0'],
+    ['12 + 3 ÷ 0 ×', '(12 + 3) ÷ 0'],
+    ['12 + 3 ÷ 0 = 7 + 1', '7 + 1'],
+    ['12 + 3 × C', ''],
   ])('%s → "%s"', (sequence, expected) => {
     expect(formulaText(pressAll(sequence))).toBe(expected)
+  })
+})
+
+describe('formula in the state', () => {
+  it('keeps the numbers as typed, not rounded results', () => {
+    expect(pressAll('1 ÷ 3 × 3.0 =')).toMatchObject({
+      formula: {
+        first: 1,
+        steps: [
+          { operator: 'divide', operand: 3 },
+          { operator: 'multiply', operand: 3 },
+        ],
+      },
+    })
+  })
+
+  it('does not change an earlier state', () => {
+    const earlier = pressAll('12 + 3 =')
+    const copy = structuredClone(earlier)
+    pressKey(pressKey(pressKey(earlier, 'multiply'), '5'), 'equals')
+    expect(earlier).toEqual(copy)
   })
 })
 

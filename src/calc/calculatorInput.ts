@@ -1,22 +1,24 @@
 import { calculate, type CalculationResult, type Operator } from './calculate'
 import { roundForDisplay } from './formatNumber'
+import type { Formula } from './formula'
 
 export type DigitKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '00'
 
 export type CalculatorKey =
   DigitKey | Operator | 'decimalPoint' | 'clear' | 'backspace' | 'toggleSign' | 'equals'
 
-type Pending = { left: number; operator: Operator }
-type Calculation = Pending & { right: number }
+/** `left` is the value of `formula`, not rounded. */
+type Pending = { left: number; formula: Formula; operator: Operator }
 type FailureReason = Extract<CalculationResult, { ok: false }>['reason']
 
 /** The user is typing a number. `entry` is the text as typed, such as `1.` or `-0`. */
 type Entering = { kind: 'entering'; pending: Pending | null; entry: string }
 /** An operator was pressed and the right number has not been started. */
 type AwaitingRight = { kind: 'awaiting-right'; pending: Pending }
-/** `value` is not rounded. `calculation` is null when no calculation led to it. */
-type Result = { kind: 'result'; value: number; calculation: Calculation | null }
-type Failure = { kind: 'failure'; reason: FailureReason; calculation: Calculation }
+/** `value` is not rounded. `formula` has no steps when no calculation led to it. */
+type Result = { kind: 'result'; value: number; formula: Formula }
+/** `formula` ends with the step that failed. */
+type Failure = { kind: 'failure'; reason: FailureReason; formula: Formula }
 
 export type CalculatorState = Entering | AwaitingRight | Result | Failure
 
@@ -97,7 +99,7 @@ function pressBackspace(state: CalculatorState): CalculatorState {
 function pressToggleSign(state: CalculatorState): CalculatorState {
   if (state.kind === 'failure') return state
   // Subtracting from 0 keeps 0 from becoming -0.
-  if (state.kind === 'result') return { kind: 'result', value: 0 - state.value, calculation: null }
+  if (state.kind === 'result') return resultOf(0 - state.value)
   const current = continueEntry(state)
   const { entry } = current
   return { ...current, entry: entry.startsWith('-') ? entry.slice(1) : `-${entry}` }
@@ -111,18 +113,26 @@ function pressOperator(state: CalculatorState, operator: Operator): CalculatorSt
   if (state.kind === 'awaiting-right') return { ...state, pending: { ...state.pending, operator } }
   const settled = state.kind === 'entering' ? settle(state) : state
   if (settled.kind === 'failure') return settled
-  return { kind: 'awaiting-right', pending: { left: settled.value, operator } }
+  const { value, formula } = settled
+  return { kind: 'awaiting-right', pending: { left: value, formula, operator } }
+}
+
+/** A number that no calculation led to. */
+function resultOf(value: number): Result {
+  return { kind: 'result', value, formula: { first: value, steps: [] } }
 }
 
 /** Finishes the number being typed and the calculation that waits for it. */
 function settle({ pending, entry }: Entering): Result | Failure {
   // Adding 0 turns -0 into 0.
   const right = Number(entry) + 0
-  if (!pending) return { kind: 'result', value: right, calculation: null }
+  if (!pending) return resultOf(right)
 
-  const calculation = { ...pending, right }
-  const result = calculate(pending.left, pending.operator, right)
+  const { left, operator } = pending
+  const { first, steps } = pending.formula
+  const formula = { first, steps: [...steps, { operator, operand: right }] }
+  const result = calculate(left, operator, right)
   return result.ok
-    ? { kind: 'result', value: result.value, calculation }
-    : { kind: 'failure', reason: result.reason, calculation }
+    ? { kind: 'result', value: result.value, formula }
+    : { kind: 'failure', reason: result.reason, formula }
 }
