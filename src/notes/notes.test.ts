@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addNote, sumNotes } from './notes'
+import { addNote, pickNotes, sumNotes, toggleId } from './notes'
 
 const notesOf = (...values: number[]) => values.map((value, i) => ({ id: String(i), value }))
 
@@ -9,6 +9,26 @@ describe('addNote', () => {
     const added = { id: 'new', value: 3 }
     expect(addNote(before, added)).toEqual([added, ...notesOf(1, 2)])
     expect(before).toEqual(notesOf(1, 2))
+  })
+})
+
+describe('pickNotes', () => {
+  it('returns the notes with these ids, in the order of the list', () => {
+    expect(pickNotes(notesOf(10, 20, 30), new Set(['2', '0', 'unknown']))).toEqual([
+      { id: '0', value: 10 },
+      { id: '2', value: 30 },
+    ])
+    expect(pickNotes(notesOf(10), new Set())).toEqual([])
+  })
+})
+
+describe('toggleId', () => {
+  it('adds an id and takes it out again, leaving the given set as it was', () => {
+    const before = new Set(['a'])
+    const added = toggleId(before, 'b')
+    expect(added).toEqual(new Set(['a', 'b']))
+    expect(toggleId(added, 'a')).toEqual(new Set(['b']))
+    expect(before).toEqual(new Set(['a']))
   })
 })
 

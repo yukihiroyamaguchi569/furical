@@ -10,7 +10,8 @@ import { useNotes } from './notes/useNotes'
 const props = defineProps<{ getStorage: GetStorage; createId: () => string }>()
 
 const state = ref<CalculatorState>(initialState)
-const { notes, total, saveFailed, keep } = useNotes(props.getStorage, props.createId)
+const { notes, total, saveFailed, keep, selectedIds, selectedTotal, toggle, clearSelection } =
+  useNotes(props.getStorage, props.createId)
 
 function keepResult() {
   const result = valueToKeep(state.value)
@@ -22,7 +23,15 @@ function keepResult() {
 
 <template>
   <main class="screen">
-    <NotesBoard :notes="notes" :total="total" :save-failed="saveFailed" />
+    <NotesBoard
+      :notes="notes"
+      :total="total"
+      :save-failed="saveFailed"
+      :selected-ids="selectedIds"
+      :selected-total="selectedTotal"
+      @toggle="toggle"
+      @clear-selection="clearSelection"
+    />
     <section class="calculator" aria-label="電卓">
       <CalculatorDisplay :state="state" @keep="keepResult" />
       <CalculatorKeypad @press="state = pressKey(state, $event)" />
