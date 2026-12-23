@@ -6,8 +6,11 @@ export type CalculationResult =
 /** An exact decimal: coefficient × 10^exponent. */
 type Decimal = { coefficient: bigint; exponent: number }
 
-/** Extra quotient digits, so a quotient is far more precise than a number can hold. */
-const QUOTIENT_DIGITS = 40
+/**
+ * Quotient digits to keep. A coefficient has at most 17 digits (below 2^57), so a quotient that
+ * terminates does so within 57 digits and stays exact, which rounding a halfway value needs.
+ */
+const QUOTIENT_DIGITS = 60
 
 /** Reads the shortest decimal that identifies the number, which is what the user typed. */
 function toDecimal(value: number): Decimal {

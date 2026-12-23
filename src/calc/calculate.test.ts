@@ -55,6 +55,8 @@ describe('results that a number cannot hold exactly', () => {
     [1, 'divide', 3, 0.3333333333333333],
     [2, 'divide', 3, 0.6666666666666666],
     [-1, 'divide', 3, -0.3333333333333333],
+    // The exact quotient has 50 decimals and lies halfway between two numbers.
+    [900719925474099.5, 'divide', 112589990684262.4, 8.000000000000004],
     // The rounded quotient is used as is, so multiplying back does not give 1.
     [0.3333333333333333, 'multiply', 3, 0.9999999999999999],
   ])
