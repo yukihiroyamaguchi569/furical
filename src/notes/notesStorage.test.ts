@@ -19,6 +19,19 @@ describe('saving and loading', () => {
     expect(items()).toEqual({ 'furical:notes': saved })
   })
 
+  it('loads notes with a name and notes saved before names existed', () => {
+    const text =
+      '{"version":1,"notes":[{"id":"b","value":2,"name":"昼ごはん"},{"id":"a","value":1}]}'
+    const { getStorage, items } = createFakeStorage({ [NOTES_KEY]: text })
+    const loaded = loadNotes(getStorage)
+    expect(loaded.notes).toStrictEqual([
+      { id: 'b', value: 2, name: '昼ごはん' },
+      { id: 'a', value: 1 },
+    ])
+    saveNotes(getStorage, loaded.notes)
+    expect(items()).toEqual({ [NOTES_KEY]: text })
+  })
+
   it('starts empty when nothing was saved', () => {
     const { getStorage, items } = createFakeStorage()
     expect(loadNotes(getStorage)).toEqual({ notes: [], canSave: true })
@@ -42,6 +55,8 @@ describe('unreadable data', () => {
     '{"version":1,"notes":[{"id":"a","value":"1"}]}',
     '{"version":1,"notes":[{"id":"a","value":1e999}]}',
     '{"version":1,"notes":[{"id":"a","value":1},{"id":"a","value":2}]}',
+    '{"version":1,"notes":[{"id":"a","value":1,"name":1}]}',
+    '{"version":1,"notes":[{"id":"a","value":1,"name":null}]}',
   ])('moves %j aside and starts empty', (text) => {
     const { getStorage, items } = createFakeStorage({ [NOTES_KEY]: text })
     expect(loadNotes(getStorage)).toEqual({ notes: [], canSave: true })
