@@ -13,6 +13,8 @@ export default defineConfig(
   {
     files: ['**/*.vue'],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
+    // vue-tsc already reports undefined names, and it knows the browser types.
+    rules: { 'no-undef': 'off' },
   },
   sonarjs.configs.recommended,
   {

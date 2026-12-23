@@ -42,7 +42,16 @@ function reopen() {
 }
 
 const keepButton = () => root.querySelector<HTMLButtonElement>('.keep')
-const notes = () => [...root.querySelectorAll('.note')].map((note) => note.textContent?.trim())
+const notes = () => [...root.querySelectorAll('.amount')].map((note) => note.textContent?.trim())
+const bar = () => root.querySelector('.bar [role=status]')?.textContent?.replace(/\s+/g, ' ').trim()
+const pressed = () =>
+  [...root.querySelectorAll('.note')].map((note) => note.getAttribute('aria-pressed') === 'true')
+
+/** Taps the notes at these places in the list. */
+async function tapNotes(...places: number[]) {
+  for (const place of places) root.querySelectorAll<HTMLButtonElement>('.note')[place]?.click()
+  await nextTick()
+}
 const total = () => root.querySelector('.sum')?.textContent
 const value = () => root.querySelector('output')?.textContent
 const formula = () => root.querySelector('.formula')?.textContent
@@ -147,5 +156,65 @@ describe('sticky notes', () => {
     expect(notes()).toEqual(['5'])
     expect(root.querySelector('[role=alert]')).not.toBeNull()
     expect(fake.items()).toEqual(saved)
+  })
+})
+
+describe('selecting notes', () => {
+  beforeEach(async () => {
+    await press('5', '00', '付箋に残す', '9', '8', '0', '付箋に残す', '3', '付箋に残す')
+  })
+
+  it('shows no bar until a note is selected', () => {
+    expect(pressed()).toEqual([false, false, false])
+    expect(bar()).toBeUndefined()
+  })
+
+  it('adds up the selected notes, and marks them with more than a color', async () => {
+    await tapNotes(1, 2)
+    expect(pressed()).toEqual([false, true, true])
+    expect(root.querySelectorAll('.check')).toHaveLength(2)
+    expect(bar()).toBe('選んだ 2 枚 1,480')
+    expect(total()).toBe('1,483')
+  })
+
+  it('takes a note out of the selection when it is tapped again', async () => {
+    await tapNotes(1, 2)
+    await tapNotes(1)
+    expect(bar()).toBe('選んだ 1 枚 500')
+    await tapNotes(2)
+    expect(bar()).toBeUndefined()
+  })
+
+  it('clears the whole selection and keeps the notes', async () => {
+    await tapNotes(0, 1)
+    await press('解除')
+    expect(pressed()).toEqual([false, false, false])
+    expect(bar()).toBeUndefined()
+    expect(notes()).toEqual(['3', '980', '500'])
+  })
+
+  it('keeps the selection on the same notes when a new note is added', async () => {
+    await tapNotes(0)
+    await press('7', '付箋に残す')
+    expect(pressed()).toEqual([false, true, false, false])
+    expect(bar()).toBe('選んだ 1 枚 3')
+  })
+
+  it('does not save the selection', async () => {
+    const saved = fake.items()
+    await tapNotes(0)
+    expect(fake.items()).toEqual(saved)
+    reopen()
+    expect(pressed()).toEqual([false, false, false])
+  })
+
+  it('scrolls to the top for a new note, but not for a selection', async () => {
+    const list = root.querySelector('.notes')
+    if (!list) throw new Error('No list')
+    list.scrollTop = 40
+    await tapNotes(2)
+    expect(list.scrollTop).toBe(40)
+    await press('7', '付箋に残す')
+    expect(list.scrollTop).toBe(0)
   })
 })
