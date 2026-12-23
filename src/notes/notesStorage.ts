@@ -62,5 +62,7 @@ function isRecord(data: unknown): data is Record<string, unknown> {
 }
 
 function isNote(data: unknown): data is Note {
-  return isRecord(data) && typeof data.id === 'string' && Number.isFinite(data.value)
+  if (!isRecord(data)) return false
+  const hasValidName = data.name === undefined || typeof data.name === 'string'
+  return hasValidName && typeof data.id === 'string' && Number.isFinite(data.value)
 }

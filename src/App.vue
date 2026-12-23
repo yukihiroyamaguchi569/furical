@@ -15,12 +15,19 @@ const {
   total,
   saveFailed,
   keep,
+  rename,
   selectedIds,
   selectedTotal,
   toggle,
   clearSelection,
   removeSelected,
 } = useNotes(props.getStorage, props.createId)
+
+/** iOS keeps the keyboard open when something other than a control is tapped. */
+function finishTyping(event: MouseEvent) {
+  const typing = document.activeElement
+  if (typing instanceof HTMLInputElement && typing !== event.target) typing.blur()
+}
 
 function keepResult() {
   const result = valueToKeep(state.value)
@@ -31,7 +38,7 @@ function keepResult() {
 </script>
 
 <template>
-  <main class="screen">
+  <main class="screen" @click="finishTyping">
     <NotesBoard
       :notes="notes"
       :total="total"
@@ -39,6 +46,7 @@ function keepResult() {
       :selected-ids="selectedIds"
       :selected-total="selectedTotal"
       @toggle="toggle"
+      @rename="rename"
       @clear-selection="clearSelection"
       @remove-selected="removeSelected"
     />

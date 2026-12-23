@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addNote, pickNotes, removeNotes, sumNotes, toggleId } from './notes'
+import { addNote, pickNotes, removeNotes, renameNote, sumNotes, toggleId } from './notes'
 
 const notesOf = (...values: number[]) => values.map((value, i) => ({ id: String(i), value }))
 
@@ -9,6 +9,26 @@ describe('addNote', () => {
     const added = { id: 'new', value: 3 }
     expect(addNote(before, added)).toEqual([added, ...notesOf(1, 2)])
     expect(before).toEqual(notesOf(1, 2))
+  })
+})
+
+describe('renameNote', () => {
+  it.each([
+    ['昼ごはん', '昼ごはん'],
+    ['  昼 ごはん　', '昼 ごはん'],
+  ])('names only this note: %j → %j', (typed, name) => {
+    const before = notesOf(10, 20)
+    expect(renameNote(before, '1', typed)).toEqual([before[0], { id: '1', value: 20, name }])
+    expect(before).toEqual(notesOf(10, 20))
+  })
+
+  it.each(['', ' ', '　'])('takes the name away for %j', (typed) => {
+    const named = renameNote(notesOf(10), '0', '昼ごはん')
+    expect(renameNote(named, '0', typed)).toStrictEqual(notesOf(10))
+  })
+
+  it('changes nothing when the note is gone', () => {
+    expect(renameNote(notesOf(10), 'gone', '昼ごはん')).toEqual(notesOf(10))
   })
 })
 

@@ -1,10 +1,26 @@
 import { calculate, type CalculationResult } from '../calc/calculate'
 
-export type Note = { id: string; value: number }
+/** `name` is left out when the note has none. */
+export type Note = { id: string; value: number; name?: string }
+
+export const MAX_NAME_LENGTH = 20
 
 /** Newest first. */
 export function addNote(notes: Note[], note: Note): Note[] {
   return [note, ...notes]
+}
+
+/** The name as it is kept: without the spaces around it. */
+export function cleanName(typed: string): string {
+  return typed.trim()
+}
+
+/** An empty name takes the name away. */
+export function renameNote(notes: Note[], id: string, typed: string): Note[] {
+  const name = cleanName(typed)
+  return notes.map((note) =>
+    note.id === id ? { id, value: note.value, ...(name && { name }) } : note,
+  )
 }
 
 export function pickNotes(notes: Note[], ids: ReadonlySet<string>): Note[] {
