@@ -182,6 +182,40 @@ describe('sticky notes', () => {
   })
 })
 
+describe('formulas on notes', () => {
+  const formulas = () =>
+    [...root.querySelectorAll('.card')].map(
+      (card) => card.querySelector('.note-formula')?.textContent,
+    )
+  const label = () => root.querySelector('.note')?.getAttribute('aria-label')
+
+  it('shows the formula above the amount, and none for a plain number', async () => {
+    await press('5', '付箋に残す', '1', '2', '+', '3', '×', '5', '00', '=', '付箋に残す')
+    expect(formulas()).toEqual(['(12 + 3) × 500', undefined])
+    expect(notes()).toEqual(['7,500', '5'])
+    expect(fake.items()['furical:notes']).toMatch(/\{"id":"[^"]+","value":5\}/)
+  })
+
+  it('leaves out an operator without a right number', async () => {
+    await press('5', '×', '付箋に残す', '1', '2', '+', '3', '×', '付箋に残す')
+    expect(formulas()).toEqual(['12 + 3', undefined])
+  })
+
+  it('still has the formula after it is named and opened again', async () => {
+    await press('1', '2', '+', '3', '×', '5', '00', '付箋に残す')
+    expect(label()).toBe('(12 + 3) × 500 = 7,500')
+    const box = root.querySelector<HTMLInputElement>('.name')
+    if (!box) throw new Error('No name box')
+    box.value = 'お弁当'
+    box.dispatchEvent(new Event('blur'))
+    await nextTick()
+    expect(label()).toBe('お弁当 (12 + 3) × 500 = 7,500')
+    reopen()
+    expect(formulas()).toEqual(['(12 + 3) × 500'])
+    expect(label()).toBe('お弁当 (12 + 3) × 500 = 7,500')
+  })
+})
+
 describe('selecting notes', () => {
   beforeEach(async () => {
     await press('5', '00', '付箋に残す', '9', '8', '0', '付箋に残す', '3', '付箋に残す')

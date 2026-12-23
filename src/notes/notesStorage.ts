@@ -1,3 +1,5 @@
+import { operators } from '../calc/calculate'
+import type { Formula } from '../calc/formula'
 import type { Note } from './notes'
 
 /** Called for every access, because reading `localStorage` itself can throw. */
@@ -64,5 +66,23 @@ function isRecord(data: unknown): data is Record<string, unknown> {
 function isNote(data: unknown): data is Note {
   if (!isRecord(data)) return false
   const hasValidName = data.name === undefined || typeof data.name === 'string'
-  return hasValidName && typeof data.id === 'string' && Number.isFinite(data.value)
+  const hasValidFormula = data.formula === undefined || isFormula(data.formula)
+  return (
+    hasValidName && hasValidFormula && typeof data.id === 'string' && Number.isFinite(data.value)
+  )
+}
+
+function isFormula(data: unknown): data is Formula {
+  return (
+    isRecord(data) &&
+    Number.isFinite(data.first) &&
+    Array.isArray(data.steps) &&
+    data.steps.every(isStep)
+  )
+}
+
+function isStep(data: unknown): data is Formula['steps'][number] {
+  if (!isRecord(data)) return false
+  const { operator, operand } = data
+  return operators.some((known) => known === operator) && Number.isFinite(operand)
 }

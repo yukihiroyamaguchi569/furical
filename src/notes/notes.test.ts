@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { Formula } from '../calc/formula'
 import { addNote, pickNotes, removeNotes, renameNote, sumNotes, toggleId } from './notes'
 
 const notesOf = (...values: number[]) => values.map((value, i) => ({ id: String(i), value }))
@@ -25,6 +26,14 @@ describe('renameNote', () => {
   it.each(['', ' ', '　'])('takes the name away for %j', (typed) => {
     const named = renameNote(notesOf(10), '0', '昼ごはん')
     expect(renameNote(named, '0', typed)).toStrictEqual(notesOf(10))
+  })
+
+  it('keeps the formula when a name is given and taken away', () => {
+    const formula: Formula = { first: 12, steps: [{ operator: 'add', operand: 3 }] }
+    const before = [{ id: '0', value: 15, formula }]
+    const named = renameNote(before, '0', '昼ごはん')
+    expect(named).toStrictEqual([{ id: '0', value: 15, name: '昼ごはん', formula }])
+    expect(renameNote(named, '0', '')).toStrictEqual(before)
   })
 
   it('changes nothing when the note is gone', () => {

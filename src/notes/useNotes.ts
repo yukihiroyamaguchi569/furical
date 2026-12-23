@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue'
+import type { Formula } from '../calc/formula'
 import { addNote, pickNotes, removeNotes, renameNote, sumNotes, toggleId, type Note } from './notes'
 import { loadNotes, saveNotes, type GetStorage } from './notesStorage'
 
@@ -14,8 +15,9 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
     saveFailed.value = !loaded.canSave || !saveNotes(getStorage, notes.value)
   }
 
-  function keep(value: number) {
-    change(addNote(notes.value, { id: createId(), value }))
+  function keep(value: number, formula: Formula) {
+    const hasSteps = formula.steps.length > 0
+    change(addNote(notes.value, { id: createId(), value, ...(hasSteps && { formula }) }))
   }
 
   function rename(id: string, name: string) {
