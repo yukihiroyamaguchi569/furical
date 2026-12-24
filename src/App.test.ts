@@ -237,7 +237,7 @@ describe('the total and the average', () => {
   it('averages all notes, also while some are selected', async () => {
     await press('1', '付箋に残す', '2', '付箋に残す', '2', '付箋に残す')
     await tapNotes(0, 1)
-    expect(heading()).toBe('合計 5 平均 1.67')
+    expect(heading()).toBe('合計 5 平均 1.7')
     expect(bar()).toBe('選んだ 2 枚 4')
   })
 })

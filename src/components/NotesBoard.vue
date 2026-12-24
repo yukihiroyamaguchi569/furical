@@ -2,7 +2,7 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { version } from '../../package.json'
 import type { CalculationResult } from '../calc/calculate'
-import { formatHundredths, formatNumber } from '../calc/formatNumber'
+import { formatNumber } from '../calc/formatNumber'
 import { formatFormula } from '../calc/formula'
 import { averageOf, type Note } from '../notes/notes'
 import NoteCard from './NoteCard.vue'
@@ -40,7 +40,7 @@ const selectedNames = computed(() =>
 const totalText = computed(() => formatTotal(total))
 const averageText = computed(() => {
   const average = averageOf(total, notes.length)
-  return average === null ? null : formatHundredths(average)
+  return average === null ? null : formatNumber(average)
 })
 const selectedTotalText = computed(() => formatTotal(selectedTotal))
 

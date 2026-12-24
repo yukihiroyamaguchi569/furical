@@ -149,10 +149,13 @@ describe('averageOf', () => {
   it.each([
     [[980], 980],
     [[0.1, 0.2], 0.15],
-    [[1, 2, 2], 1.67],
-    [[-1, -2, -2], -1.67],
+    [[1, 2, 2], 1.7],
+    [[-1, -2, -2], -1.7],
     [[5, -5], 0],
     [[1280, 600, 1430, 594], 976],
+    [[7500, 594, 10], 2701],
+    // The quotient is just below 1.15, but nearest to it as a number.
+    [[3.4499999999999997, 0, 0], 1.1],
   ])('%j → %d', (values, average) => {
     expect(averageOf(sumNotes(notesOf(...values)), values.length)).toBe(average)
   })
