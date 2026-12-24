@@ -107,7 +107,7 @@ const canKeep = computed(() => valueToKeep(state).ok)
   direction: rtl;
   height: 1.5rem;
   line-height: 1.5rem;
-  font-size: clamp(0.75rem, calc(100cqi / (max(var(--chars), 1) * 0.65)), 1.125rem);
+  font-size: clamp(0.75rem, calc(100cqi / (max(var(--chars), 1) * 0.65)), 1.25rem);
   color: var(--ink-soft);
 }
 
