@@ -296,6 +296,15 @@ describe('changing the numbers of the calculation on the screen', () => {
     await nextTick()
   }
 
+  /** Lays out the formula from 100 on: each number is 20 wide and 20 after the one before. */
+  function placeFormula() {
+    const place = (element: Element | null | undefined, left: number, width: number) => {
+      if (element) element.getBoundingClientRect = () => new DOMRect(left, 0, width, 20)
+    }
+    place(root.querySelector('.display .formula bdi'), 100, 120)
+    root.querySelectorAll('.number').forEach((n, index) => place(n, 100 + 40 * index, 20))
+  }
+
   beforeEach(() => {
     fake = createFakeStorage()
     mountApp()
@@ -309,6 +318,32 @@ describe('changing the numbers of the calculation on the screen', () => {
     const labels = [...root.querySelectorAll('.number')].map((n) => n.getAttribute('aria-label'))
     expect(labels).toEqual(['12 を修正する', '3 を修正する', '500 を修正する'])
     expect(formula()).toBe('(12 + 3) × 500')
+  })
+
+  it.each([
+    [83, undefined],
+    [84, '12'],
+    [125, '12'],
+    [135, '3'],
+    [400, '500'],
+  ])('selects the nearest number when the line is pressed at %d', async (clientX, number) => {
+    await press('1', '2', '+', '3', '×', '5', '00')
+    placeFormula()
+    root.querySelector('.display .formula')?.dispatchEvent(new MouseEvent('click', { clientX }))
+    await nextTick()
+    expect(textOf('.chip[aria-pressed=true]')).toBe(number)
+  })
+
+  it('selects nothing on the line without a formula, and the number itself for a keyboard', async () => {
+    await press('5')
+    root.querySelector('.display .formula')?.dispatchEvent(new MouseEvent('click'))
+    await nextTick()
+    expect(root.querySelector('.editor')).toBeNull()
+    await press('+', '3')
+    placeFormula()
+    // A key press clicks a button at 0, 0.
+    await pressNumber(1)
+    expect(textOf('.chip[aria-pressed=true]')).toBe('3')
   })
 
   it('starts with the pressed number, without a name', async () => {
