@@ -33,10 +33,6 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
     change(renameNote(replaceValue(notes.value, id, value, formula), id, name))
   }
 
-  function rename(id: string, name: string) {
-    change(renameNote(notes.value, id, name))
-  }
-
   function removeSelected() {
     change(removeNotes(notes.value, selectedIds.value))
     clearSelection()
@@ -56,7 +52,6 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
     saveFailed,
     keep,
     replace,
-    rename,
     selectedIds,
     selectedTotal: computed(() => sumNotes(pickNotes(notes.value, selectedIds.value))),
     toggle,

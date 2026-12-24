@@ -201,18 +201,12 @@ describe('formulas on notes', () => {
     expect(formulas()).toEqual(['12 + 3', undefined])
   })
 
-  it('still has the formula after it is named and opened again', async () => {
+  it('still has the formula after it is opened again', async () => {
     await press('1', '2', '+', '3', '×', '5', '00', '付箋に残す')
     expect(label()).toBe('(12 + 3) × 500 = 7,500')
-    const box = root.querySelector<HTMLInputElement>('.name')
-    if (!box) throw new Error('No name box')
-    box.value = 'お弁当'
-    box.dispatchEvent(new Event('blur'))
-    await nextTick()
-    expect(label()).toBe('お弁当 (12 + 3) × 500 = 7,500')
     reopen()
     expect(formulas()).toEqual(['(12 + 3) × 500'])
-    expect(label()).toBe('お弁当 (12 + 3) × 500 = 7,500')
+    expect(label()).toBe('(12 + 3) × 500 = 7,500')
   })
 })
 
@@ -357,98 +351,5 @@ describe('deleting the selected notes', () => {
     await press('消す')
     expect(formula()).toBe('12 + 3')
     expect(list.scrollTop).toBe(40)
-  })
-})
-
-describe('naming notes', () => {
-  const boxes = () => [...root.querySelectorAll<HTMLInputElement>('.name')]
-  const names = () => boxes().map((box) => box.value)
-  const labels = () =>
-    [...root.querySelectorAll('.note')].map((note) => note.getAttribute('aria-label'))
-
-  function boxAt(place: number): HTMLInputElement {
-    const box = boxes()[place]
-    if (!box) throw new Error(`No note at ${place}`)
-    return box
-  }
-
-  /** Types into the name of a note without finishing. */
-  function type(place: number, text: string) {
-    const box = boxAt(place)
-    box.focus()
-    box.value = text
-    return box
-  }
-
-  function pressEnter(box: HTMLInputElement, options: KeyboardEventInit = {}) {
-    box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ...options }))
-    return nextTick()
-  }
-
-  beforeEach(async () => {
-    document.body.append(root)
-    await press('5', '00', '付箋に残す', '9', '8', '0', '付箋に残す')
-  })
-  afterEach(() => root.remove())
-
-  it('starts without a name, showing a hint', () => {
-    expect(names()).toEqual(['', ''])
-    expect(boxAt(0).placeholder).toBe('名前…')
-    expect(boxAt(0).maxLength).toBe(20)
-  })
-
-  it('names a note with Enter, for good, and says the name with the amount', async () => {
-    await pressEnter(type(1, ' 昼ごはん '))
-    expect(document.activeElement).not.toBe(boxAt(1))
-    expect(names()).toEqual(['', '昼ごはん'])
-    expect(labels()).toEqual(['980', '昼ごはん 500'])
-    expect(pressed()).toEqual([false, false])
-    reopen()
-    expect(names()).toEqual(['', '昼ごはん'])
-  })
-
-  it.each<[string, KeyboardEventInit]>([
-    ['while composing', { isComposing: true }],
-    ['as Safari sends it', { keyCode: 229 }],
-  ])('goes on typing after the Enter of a Japanese conversion, %s', async (_, options) => {
-    const box = type(0, '昼')
-    await pressEnter(box, options)
-    expect(document.activeElement).toBe(box)
-    expect(labels()).toEqual(['980', '500'])
-  })
-
-  it('finishes when an empty place is tapped', async () => {
-    type(0, '交通費')
-    root.querySelector<HTMLElement>('.board')?.click()
-    await nextTick()
-    expect(labels()).toEqual(['交通費 980', '500'])
-  })
-
-  it('goes on typing when the same name is tapped again', () => {
-    const box = type(0, '交通費')
-    box.click()
-    expect(document.activeElement).toBe(box)
-  })
-
-  it('takes the name away when it is emptied', async () => {
-    await pressEnter(type(0, '昼ごはん'))
-    await pressEnter(type(0, '　'))
-    expect(names()).toEqual(['', ''])
-    expect(fake.items()['furical:notes']).not.toContain('name')
-  })
-
-  it('drops added spaces and does not save when the name stays the same', async () => {
-    await pressEnter(type(0, '昼ごはん'))
-    fake.fail('setItem')
-    await pressEnter(type(0, '昼ごはん '))
-    expect(names()).toEqual(['昼ごはん', ''])
-    expect(root.querySelector('[role=alert]')).toBeNull()
-  })
-
-  it('names what the delete button deletes', async () => {
-    await pressEnter(type(1, '昼ごはん'))
-    await tapNotes(0, 1)
-    const label = root.querySelector('.remove')?.getAttribute('aria-label')
-    expect(label).toBe('選んだ付箋を消す: 980、昼ごはん')
   })
 })

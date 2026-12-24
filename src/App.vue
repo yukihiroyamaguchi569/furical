@@ -33,7 +33,6 @@ const {
   saveFailed,
   keep,
   replace,
-  rename,
   selectedIds,
   selectedTotal,
   toggle,
@@ -60,8 +59,6 @@ function press(key: CalculatorKey) {
 }
 
 function editSelected() {
-  // Saves the name still being typed on the note, because the editor starts from the saved one.
-  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
   const note = notes.value.find(({ id }) => selectedIds.value.has(id))
   if (note) editing.value = { note, edit: startEdit(note) }
 }
@@ -85,7 +82,6 @@ function confirmEdit(id: string, edit: FormulaEdit, name: string) {
       :selected-total="selectedTotal"
       :editing="editing !== null"
       @toggle="toggle"
-      @rename="rename"
       @clear-selection="clearSelection"
       @edit-selected="editSelected"
       @remove-selected="removeSelected"

@@ -19,7 +19,6 @@ const { notes, total, selectedIds, selectedTotal } = defineProps<{
 }>()
 const emit = defineEmits<{
   toggle: [id: string]
-  rename: [id: string, name: string]
   clearSelection: []
   editSelected: []
   removeSelected: []
@@ -98,7 +97,6 @@ async function removeSelected() {
         :editing="editing && selected"
         :inert="editing || undefined"
         @toggle="emit('toggle', id)"
-        @rename="emit('rename', id, $event)"
       />
     </ul>
     <SelectionBar

@@ -13,7 +13,7 @@ function setUp() {
   const board = useNotes(fake.getStorage, () => `id-${nextId++}`)
   board.keep(15, sum)
   board.keep(5, { first: 5, steps: [] })
-  board.rename('id-1', '昼ごはん')
+  board.replace('id-1', '昼ごはん', 15, sum)
   return { fake, board }
 }
 
