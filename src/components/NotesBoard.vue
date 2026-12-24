@@ -2,9 +2,9 @@
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { version } from '../../package.json'
 import type { CalculationResult } from '../calc/calculate'
-import { formatNumber } from '../calc/formatNumber'
+import { formatHundredths, formatNumber } from '../calc/formatNumber'
 import { formatFormula } from '../calc/formula'
-import type { Note } from '../notes/notes'
+import { averageOf, type Note } from '../notes/notes'
 import NoteCard from './NoteCard.vue'
 import SelectionBar from './SelectionBar.vue'
 
@@ -38,6 +38,10 @@ const selectedNames = computed(() =>
   cards.value.filter(({ selected }) => selected).map(({ name, text }) => name || text),
 )
 const totalText = computed(() => formatTotal(total))
+const averageText = computed(() => {
+  const average = averageOf(total, notes.length)
+  return average === null ? null : formatHundredths(average)
+})
 const selectedTotalText = computed(() => formatTotal(selectedTotal))
 
 function formatTotal(result: CalculationResult): string {
@@ -70,8 +74,13 @@ async function removeSelected() {
       <h1 class="title">ふりかる</h1>
       <span class="version">{{ version }}</span>
       <h2 ref="totalHeading" class="total" tabindex="-1">
-        全部
-        <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
+        <span class="figure">
+          合計 <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
+        </span>
+        <span v-if="averageText !== null" class="figure average">
+          {{ ' ' }}平均
+          <span class="mean" :style="{ '--chars': averageText.length }">{{ averageText }}</span>
+        </span>
       </h2>
     </header>
     <p v-if="saveFailed" class="warning" role="alert">
@@ -135,11 +144,15 @@ async function removeSelected() {
   color: var(--ink-soft);
 }
 
+/* The average goes below the total when both do not fit on one line. */
 .total {
   display: flex;
+  flex: 1;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.5rem;
-  margin: 0 0 0 auto;
+  justify-content: flex-end;
+  column-gap: 0.75rem;
+  margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -151,8 +164,25 @@ async function removeSelected() {
   outline-offset: 0.125rem;
 }
 
+.figure {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.average {
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
 /* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. The rest of the header
    takes 9.5rem. */
+.mean {
+  font-size: min(1rem, calc((100cqi - 9.5rem) / (var(--chars) * 0.65)));
+  white-space: nowrap;
+}
+
 .sum {
   font-size: min(1.5rem, calc((100cqi - 9.5rem) / (var(--chars) * 0.65)));
   white-space: nowrap;

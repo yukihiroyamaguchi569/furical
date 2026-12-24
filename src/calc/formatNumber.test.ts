@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatNumber, roundForDisplay } from './formatNumber'
+import { formatHundredths, formatNumber, roundForDisplay } from './formatNumber'
 
 describe('formatNumber', () => {
   it.each<[number, string]>([
@@ -38,5 +38,21 @@ describe('roundForDisplay', () => {
     [1234567890123456, 1234567890120000],
   ])('%d → %d', (value, expected) => {
     expect(roundForDisplay(value)).toBe(expected)
+  })
+})
+
+describe('formatHundredths', () => {
+  it.each([
+    [976, '976'],
+    [1348.67, '1,348.67'],
+    [0.5, '0.5'],
+    [0, '0'],
+    [-1.67, '-1.67'],
+    [333333333333.33, '333,333,333,333.33'],
+    [-999999999999.99, '-999,999,999,999.99'],
+    [1e12, '1E12'],
+    [2.5e299, '2.5E299'],
+  ])('%d → %s', (value, text) => {
+    expect(formatHundredths(value)).toBe(text)
   })
 })

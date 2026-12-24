@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { Formula } from '../calc/formula'
 import {
   addNote,
+  averageOf,
   pickNotes,
   removeNotes,
   renameNote,
@@ -141,5 +142,23 @@ describe('sumNotes', () => {
     const max = Number.MAX_VALUE
     expect(sumNotes(notesOf(max, max))).toEqual({ ok: false, reason: 'not-finite' })
     expect(sumNotes(notesOf(max, max, -max))).toEqual({ ok: false, reason: 'not-finite' })
+  })
+})
+
+describe('averageOf', () => {
+  it.each([
+    [[980], 980],
+    [[0.1, 0.2], 0.15],
+    [[1, 2, 2], 1.67],
+    [[-1, -2, -2], -1.67],
+    [[5, -5], 0],
+    [[1280, 600, 1430, 594], 976],
+  ])('%j → %d', (values, average) => {
+    expect(averageOf(sumNotes(notesOf(...values)), values.length)).toBe(average)
+  })
+
+  it('has none without notes or without a total', () => {
+    expect(averageOf(sumNotes([]), 0)).toBeNull()
+    expect(averageOf({ ok: false, reason: 'not-finite' }, 2)).toBeNull()
   })
 })
