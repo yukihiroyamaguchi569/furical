@@ -5,6 +5,10 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
 
 <template>
   <div class="bar">
+    <p class="summary" role="status">
+      <span class="count">選んだ {{ names.length }} 枚</span>{{ ' ' }}
+      <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
+    </p>
     <button
       v-if="names.length === 1"
       type="button"
@@ -12,19 +16,21 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
       :aria-label="`選んだ付箋を修正する: ${names[0]}`"
       @click="emit('edit')"
     >
-      修正
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path
+          d="M4 20l1-4.5L16.3 4.2a1.7 1.7 0 0 1 2.4 0l1.1 1.1a1.7 1.7 0 0 1 0 2.4L8.5 19zM14 6.5l3.5 3.5"
+        />
+      </svg>
     </button>
-    <p class="summary" role="status">
-      <span class="count">選んだ {{ names.length }} 枚</span>{{ ' ' }}
-      <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
-    </p>
     <button
       type="button"
       class="remove"
       :aria-label="`選んだ付箋を消す: ${names.join('、')}`"
       @click="emit('remove')"
     >
-      消す
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5" />
+      </svg>
     </button>
   </div>
 </template>
@@ -33,7 +39,6 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
 .bar {
   display: flex;
   align-items: stretch;
-  gap: 0.75rem;
   height: 2.75rem;
   margin: 0 0.75rem 0.5rem;
   border-radius: 0.75rem;
@@ -44,19 +49,26 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
 
 .edit,
 .remove {
-  padding: 0 1rem;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  padding: 0;
   border: 0;
-  font: inherit;
-  font-size: 0.875rem;
   color: inherit;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Away from the red one. */
+.icon {
+  width: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .edit {
-  border-right: 0.0625rem solid rgb(255 255 255 / 30%);
-  font-weight: 700;
   background: var(--accent);
   animation: arm-edit 0.5s;
 }
@@ -69,9 +81,8 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
   }
 }
 
-/* At the far end from the other button, and the only red one. */
+/* At the end, and the only red one. */
 .remove {
-  font-weight: 700;
   background: #b3392c;
   animation: arm 0.5s;
 }
@@ -99,14 +110,9 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
   align-content: center;
   align-items: baseline;
   column-gap: 0.75rem;
-  margin: 0;
+  margin: 0 0.75rem 0 1rem;
   line-height: 1.15;
   white-space: nowrap;
-}
-
-/* With more than one note there is no button on the left. */
-.summary:first-child {
-  margin-left: 1rem;
 }
 
 .count {
