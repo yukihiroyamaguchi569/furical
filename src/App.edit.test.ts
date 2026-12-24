@@ -101,7 +101,7 @@ describe('changing the numbers of a note', () => {
     await tapNote(0)
     expect(icons()).toHaveLength(2)
     // A screen reader reads the label, not the drawing.
-    expect(root.querySelectorAll('.bar svg:not([aria-hidden=true])')).toHaveLength(0)
+    expect(root.querySelectorAll('.bar button > svg[aria-hidden=true]')).toHaveLength(2)
   })
 
   it('changes the note, the total and the saved notes only with 決定', async () => {
