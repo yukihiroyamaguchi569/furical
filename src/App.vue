@@ -1,8 +1,22 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { initialState, pressKey, valueToKeep, type CalculatorState } from './calc/calculatorInput'
+import {
+  initialState,
+  pressKey,
+  valueToKeep,
+  type CalculatorKey,
+  type CalculatorState,
+} from './calc/calculatorInput'
+import {
+  editResult,
+  pressEditKey,
+  selectNumber,
+  startEdit,
+  type FormulaEdit,
+} from './calc/formulaEdit'
 import CalculatorDisplay from './components/CalculatorDisplay.vue'
 import CalculatorKeypad from './components/CalculatorKeypad.vue'
+import FormulaEditor from './components/FormulaEditor.vue'
 import NotesBoard from './components/NotesBoard.vue'
 import type { GetStorage } from './notes/notesStorage'
 import { useNotes } from './notes/useNotes'
@@ -10,11 +24,14 @@ import { useNotes } from './notes/useNotes'
 const props = defineProps<{ getStorage: GetStorage; createId: () => string }>()
 
 const state = ref<CalculatorState>(initialState)
+/** The change to the selected note. The note and `state` stay as they are until it is confirmed. */
+const editing = ref<{ id: string; edit: FormulaEdit } | null>(null)
 const {
   notes,
   total,
   saveFailed,
   keep,
+  replace,
   rename,
   selectedIds,
   selectedTotal,
@@ -35,6 +52,24 @@ function keepResult() {
   keep(result.value, result.formula)
   state.value = initialState
 }
+
+function press(key: CalculatorKey) {
+  if (editing.value) editing.value.edit = pressEditKey(editing.value.edit, key)
+  else state.value = pressKey(state.value, key)
+}
+
+function editSelected() {
+  const note = notes.value.find(({ id }) => selectedIds.value.has(id))
+  if (note) editing.value = { id: note.id, edit: startEdit(note) }
+}
+
+function confirmEdit({ id, edit }: { id: string; edit: FormulaEdit }) {
+  const result = editResult(edit)
+  if (!result.ok) return
+  replace(id, result.value, result.formula)
+  clearSelection()
+  editing.value = null
+}
 </script>
 
 <template>
@@ -45,14 +80,23 @@ function keepResult() {
       :save-failed="saveFailed"
       :selected-ids="selectedIds"
       :selected-total="selectedTotal"
+      :editing="editing !== null"
       @toggle="toggle"
       @rename="rename"
       @clear-selection="clearSelection"
+      @edit-selected="editSelected"
       @remove-selected="removeSelected"
     />
-    <section class="calculator" aria-label="電卓">
-      <CalculatorDisplay :state="state" @keep="keepResult" />
-      <CalculatorKeypad @press="state = pressKey(state, $event)" />
+    <section class="calculator" :class="{ editing }" aria-label="電卓">
+      <FormulaEditor
+        v-if="editing"
+        :edit="editing.edit"
+        @select="editing.edit = selectNumber(editing.edit, $event)"
+        @cancel="editing = null"
+        @confirm="confirmEdit(editing)"
+      />
+      <CalculatorDisplay v-else :state="state" @keep="keepResult" />
+      <CalculatorKeypad :editing="editing !== null" @press="press" />
     </section>
   </main>
 </template>
@@ -98,5 +142,9 @@ body {
   border-radius: 1.25rem 1.25rem 0 0;
   background: var(--panel);
   box-shadow: 0 -0.25rem 1.5rem rgb(22 50 46 / 10%);
+}
+
+.calculator.editing {
+  box-shadow: 0 -0.1875rem var(--accent);
 }
 </style>

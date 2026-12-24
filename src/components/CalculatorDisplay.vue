@@ -68,6 +68,18 @@ const canKeep = computed(() => valueToKeep(state).ok)
   box-shadow: 0 0.125rem 0.25rem rgb(22 50 46 / 14%);
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  animation: arm 0.5s;
+}
+
+/*
+ * This button takes the place of やめる when an edit ends, so the second tap of a double tap must
+ * not keep a note.
+ */
+@keyframes arm {
+  0%,
+  99% {
+    pointer-events: none;
+  }
 }
 
 .keep:active {

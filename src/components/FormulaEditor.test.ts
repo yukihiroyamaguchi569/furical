@@ -80,4 +80,12 @@ describe('CalculatorKeypad', () => {
     mount(() => h(CalculatorKeypad, { editing }))
     expect(texts('button:disabled')).toEqual(disabled)
   })
+
+  it.each([
+    [false, 'すべて消す'],
+    [true, '選んだ数を 0 にする'],
+  ])('while editing is %s, names C %s', (editing, label) => {
+    mount(() => h(CalculatorKeypad, { editing }))
+    expect(root.querySelector('.key')?.getAttribute('aria-label')).toBe(label)
+  })
 })
