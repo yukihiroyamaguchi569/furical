@@ -18,6 +18,7 @@ import CalculatorDisplay from './components/CalculatorDisplay.vue'
 import CalculatorKeypad from './components/CalculatorKeypad.vue'
 import FormulaEditor from './components/FormulaEditor.vue'
 import NotesBoard from './components/NotesBoard.vue'
+import type { Note } from './notes/notes'
 import type { GetStorage } from './notes/notesStorage'
 import { useNotes } from './notes/useNotes'
 
@@ -25,7 +26,7 @@ const props = defineProps<{ getStorage: GetStorage; createId: () => string }>()
 
 const state = ref<CalculatorState>(initialState)
 /** The change to the selected note. The note and `state` stay as they are until it is confirmed. */
-const editing = ref<{ id: string; edit: FormulaEdit } | null>(null)
+const editing = ref<{ note: Note; edit: FormulaEdit } | null>(null)
 const {
   notes,
   total,
@@ -59,14 +60,16 @@ function press(key: CalculatorKey) {
 }
 
 function editSelected() {
+  // Saves the name still being typed on the note, because the editor starts from the saved one.
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur()
   const note = notes.value.find(({ id }) => selectedIds.value.has(id))
-  if (note) editing.value = { id: note.id, edit: startEdit(note) }
+  if (note) editing.value = { note, edit: startEdit(note) }
 }
 
-function confirmEdit({ id, edit }: { id: string; edit: FormulaEdit }) {
+function confirmEdit(id: string, edit: FormulaEdit, name: string) {
   const result = editResult(edit)
   if (!result.ok) return
-  replace(id, result.value, result.formula)
+  replace(id, name, result.value, result.formula)
   clearSelection()
   editing.value = null
 }
@@ -90,10 +93,11 @@ function confirmEdit({ id, edit }: { id: string; edit: FormulaEdit }) {
     <section class="calculator" :class="{ editing }" aria-label="電卓">
       <FormulaEditor
         v-if="editing"
+        :note="editing.note"
         :edit="editing.edit"
         @select="editing.edit = selectNumber(editing.edit, $event)"
         @cancel="editing = null"
-        @confirm="confirmEdit(editing)"
+        @confirm="confirmEdit(editing.note.id, editing.edit, $event)"
       />
       <CalculatorDisplay v-else :state="state" @keep="keepResult" />
       <CalculatorKeypad :editing="editing !== null" @press="press" />

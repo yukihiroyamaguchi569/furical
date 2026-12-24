@@ -51,6 +51,18 @@ describe('changing the numbers of a note', () => {
     [...root.querySelectorAll('button')].some((b) => b.textContent?.trim() === text)
   const blocked = () => [...root.querySelectorAll<HTMLElement>('.card')].map((card) => card.inert)
   const answer = () => textOf('.editor output')
+  const editorLabel = () => root.querySelector('.editor')?.getAttribute('aria-label')
+  const texts = (selector: string) =>
+    [...root.querySelectorAll(selector)].map((element) => element.textContent?.trim())
+  const nameBox = () => {
+    const box = root.querySelector<HTMLInputElement>('.editor .name')
+    if (!box) throw new Error('No name box')
+    return box
+  }
+  function typeName(name: string) {
+    nameBox().value = name
+    nameBox().dispatchEvent(new Event('input'))
+  }
 
   /** Presses the numbers of the formula at these places. */
   async function tapNumber(place: number) {
@@ -90,7 +102,7 @@ describe('changing the numbers of a note', () => {
     const saved = fake.items()
     await tapNote(1)
     await press('直す')
-    expect(textOf('.editing-status')).toBe('「お弁当」を直しています')
+    expect(editorLabel()).toBe('「お弁当」を直しています')
     expect(root.querySelector('.bar')).toBeNull()
     await tapNumber(1)
     await press('5')
@@ -140,7 +152,7 @@ describe('changing the numbers of a note', () => {
   it('changes a plain number, which still has no formula', async () => {
     await tapNote(0)
     await press('直す')
-    expect(textOf('.editing-status')).toBe('「100」を直しています')
+    expect(editorLabel()).toBe('「100」を直しています')
     await press('2', '5', '決定')
     expect(labels()[0]).toBe('25')
     expect(root.querySelector('.card .note-formula')?.textContent).toBe('(12 + 3) × 500')
@@ -183,14 +195,53 @@ describe('changing the numbers of a note', () => {
     expect(blocked()).toEqual([false, false, false])
   })
 
+  it('changes only the name, keeping the numbers and the order', async () => {
+    await tapNote(1)
+    await press('直す')
+    typeName(' 夕食 ')
+    await press('決定')
+    expect(labels()).toEqual(['100', '夕食 (12 + 3) × 500 = 7,500', '120 × 15 = 1,800'])
+  })
+
+  it('removes the name when the box is emptied', async () => {
+    await tapNote(1)
+    await press('直す')
+    typeName('')
+    await press('決定')
+    expect(labels()[1]).toBe('(12 + 3) × 500 = 7,500')
+  })
+
+  it('forgets the typed name with やめる', async () => {
+    const saved = fake.items()
+    await tapNote(1)
+    await press('直す')
+    typeName('夕食')
+    await press('やめる')
+    expect(fake.items()).toEqual(saved)
+    await press('直す')
+    expect(nameBox().value).toBe('お弁当')
+  })
+
+  it('sends the keys to the selected number while the name box is focused', async () => {
+    await tapNote(1)
+    await press('直す')
+    await tapNumber(1)
+    nameBox().focus()
+    expect(texts('.chip[aria-pressed=true]')).toEqual(['3'])
+    await press('5')
+    expect(texts('.chip')).toEqual(['12', '5', '500'])
+    expect(nameBox().value).toBe('お弁当')
+  })
+
   it('keeps the name that was being typed when 直す is pressed', async () => {
     await tapNote(0)
-    const box = root.querySelector<HTMLInputElement>('.name')
+    const box = root.querySelector<HTMLInputElement>('.card .name')
     if (!box) throw new Error('No name box')
     box.focus()
     box.value = '切手'
-    await press('直す', '5')
-    await press('決定')
+    await press('直す')
+    expect(nameBox().value).toBe('切手')
+    await press('5', '決定')
     expect(labels()[0]).toBe('切手 5')
   })
 

@@ -101,12 +101,8 @@ async function removeSelected() {
         @rename="emit('rename', id, $event)"
       />
     </ul>
-    <p v-if="editing" class="editing-status" role="status">
-      「<span class="target">{{ selectedNames[0] }}</span
-      >」を直しています
-    </p>
     <SelectionBar
-      v-else-if="selectedIds.size > 0"
+      v-if="selectedIds.size > 0 && !editing"
       :names="selectedNames"
       :total-text="selectedTotalText"
       @clear="emit('clearSelection')"
@@ -215,20 +211,5 @@ async function removeSelected() {
   overflow-y: auto;
   overscroll-behavior: contain;
   list-style: none;
-}
-
-.editing-status {
-  display: flex;
-  margin: 0 1rem 0.375rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  line-height: 1.25rem;
-  white-space: nowrap;
-  color: var(--accent);
-}
-
-.target {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 </style>

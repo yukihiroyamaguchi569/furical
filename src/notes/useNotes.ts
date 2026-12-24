@@ -29,8 +29,8 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
     change(addNote(notes.value, withValue({ id: createId() }, value, formula)))
   }
 
-  function replace(id: string, value: number, formula: Formula) {
-    change(replaceValue(notes.value, id, value, formula))
+  function replace(id: string, name: string, value: number, formula: Formula) {
+    change(renameNote(replaceValue(notes.value, id, value, formula), id, name))
   }
 
   function rename(id: string, name: string) {

@@ -23,9 +23,12 @@ export function replaceValue(notes: Note[], id: string, value: number, formula: 
   return notes.map((note) => (note.id === id ? withValue(note, value, formula) : note))
 }
 
-/** The name as it is kept: without the spaces around it. */
+/**
+ * The name as it is kept: without the spaces around it, and cut to the longest allowed. A name box
+ * lets a Japanese conversion that is still going on be longer than that.
+ */
 export function cleanName(typed: string): string {
-  return typed.trim()
+  return [...typed.trim()].slice(0, MAX_NAME_LENGTH).join('')
 }
 
 /** An empty name takes the name away. */

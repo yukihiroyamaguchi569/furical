@@ -1,16 +1,29 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { formatNumber } from '../calc/formatNumber'
 import { editParts, editResult, type FormulaEdit } from '../calc/formulaEdit'
+import { MAX_NAME_LENGTH, type Note } from '../notes/notes'
 
-const { edit } = defineProps<{ edit: FormulaEdit }>()
-const emit = defineEmits<{ select: [index: number]; cancel: []; confirm: [] }>()
+/** `note` is as it was before the edit. */
+const { note, edit } = defineProps<{ note: Note; edit: FormulaEdit }>()
+const emit = defineEmits<{ select: [index: number]; cancel: []; confirm: [name: string] }>()
 
 const parts = computed(() => editParts(edit))
 const answer = computed(() => {
   const result = editResult(edit)
   return result.ok ? formatNumber(result.value) : null
 })
+
+/** Not a v-model, which would miss a Japanese conversion still going on when 決定 is pressed. */
+const name = ref(note.name ?? '')
+const nameInput = useTemplateRef('nameInput')
+
+/** Ends typing on Enter, but not on the Enter that confirms a Japanese conversion. */
+function finishTyping(event: KeyboardEvent) {
+  // Safari ends the composition before this event, and then only the key "Process" tells.
+  const isConverting = event.isComposing || event.keyCode === 229
+  if (!isConverting) nameInput.value?.blur()
+}
 
 const formula = useTemplateRef('formula')
 const selectedChip = () => formula.value?.querySelector<HTMLElement>('[aria-pressed=true]')
@@ -26,7 +39,24 @@ watch(
 </script>
 
 <template>
-  <div class="editor" role="group" aria-label="式を直す">
+  <div
+    class="editor"
+    role="group"
+    :aria-label="`「${note.name ?? formatNumber(note.value)}」を直しています`"
+  >
+    <input
+      ref="nameInput"
+      :value="name"
+      class="name"
+      type="text"
+      placeholder="名前…"
+      aria-label="付箋の名前"
+      :maxlength="MAX_NAME_LENGTH"
+      autocomplete="off"
+      enterkeyhint="done"
+      @input="name = nameInput?.value ?? ''"
+      @keydown.enter="finishTyping"
+    />
     <div ref="formula" class="formula">
       <template v-for="(part, place) in parts" :key="place">
         <button
@@ -48,7 +78,7 @@ watch(
         type="button"
         class="action confirm"
         :disabled="answer === null"
-        @click="emit('confirm')"
+        @click="emit('confirm', name)"
       >
         決定
       </button>
@@ -66,6 +96,39 @@ watch(
 .editor {
   margin: 0 0.5rem 0.5rem;
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Reaches into the padding above, because every line here is taken from the notes on a low screen.
+ * iOS zooms into a text box below 16px. The screen turns selection off, which would block typing.
+ */
+.name {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.75rem;
+  margin: -0.5rem 0 0;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  font: inherit;
+  font-size: 1rem;
+  color: inherit;
+  background: #fff6d6;
+  text-overflow: ellipsis;
+  user-select: text;
+  -webkit-user-select: text;
+  -webkit-touch-callout: default;
+}
+
+.name::placeholder {
+  color: var(--ink-soft);
+  opacity: 0.7;
+}
+
+.name:focus {
+  outline: none;
+  box-shadow: inset 0 -0.125rem var(--accent);
 }
 
 /* Three lines of numbers, or fewer on a low screen, where the note must stay in view. */
@@ -142,14 +205,14 @@ watch(
   container-type: inline-size;
   flex: 1;
   font-weight: 600;
-  line-height: 3.5rem;
+  line-height: 3rem;
   text-align: right;
   white-space: nowrap;
 }
 
 .value {
   display: block;
-  height: 3.5rem;
+  height: 3rem;
   font-size: min(3rem, calc(100cqi / (var(--chars) * 0.65)));
 }
 
