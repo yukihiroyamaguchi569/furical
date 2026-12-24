@@ -58,6 +58,15 @@ const emit = defineEmits<{ edit: []; remove: [] }>()
   border-right: 0.0625rem solid rgb(255 255 255 / 30%);
   font-weight: 700;
   background: var(--accent);
+  animation: arm-edit 0.5s;
+}
+
+/* As with the red button, the second tap of a double tap on a note must not start an edit. */
+@keyframes arm-edit {
+  0%,
+  99% {
+    pointer-events: none;
+  }
 }
 
 /* At the far end from the other button, and the only red one. */
