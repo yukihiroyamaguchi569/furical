@@ -38,6 +38,14 @@ async function press(...texts: string[]) {
   await nextTick()
 }
 
+/** Presses the button with this class in the bar of the selected notes. It shows an icon. */
+async function pressIcon(name: 'edit' | 'remove') {
+  const button = root.querySelector<HTMLButtonElement>(`.bar .${name}`)
+  if (!button) throw new Error(`No button in the bar: ${name}`)
+  button.click()
+  await nextTick()
+}
+
 /** Closes the app and opens it again with the same storage. */
 function reopen() {
   app.unmount()
@@ -295,7 +303,7 @@ describe('deleting the selected notes', () => {
 
   it('deletes only the selected notes, for good, and ends the selection', async () => {
     await tapNotes(0, 2)
-    await press('消す')
+    await pressIcon('remove')
     expect(notes()).toEqual(['980'])
     expect(total()).toBe('980')
     expect(pressed()).toEqual([false])
@@ -307,7 +315,7 @@ describe('deleting the selected notes', () => {
   it('moves the focus to the new total, which a screen reader then reads', async () => {
     document.body.append(root)
     await tapNotes(0, 2)
-    await press('消す')
+    await pressIcon('remove')
     expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
       '合計 980 平均 980',
     )
@@ -316,7 +324,7 @@ describe('deleting the selected notes', () => {
 
   it('explains itself again when every note is deleted', async () => {
     await tapNotes(0, 1, 2)
-    await press('消す')
+    await pressIcon('remove')
     expect(notes()).toEqual([])
     expect(total()).toBe('0')
     expect(root.querySelector('.empty')).not.toBeNull()
@@ -328,7 +336,7 @@ describe('deleting the selected notes', () => {
     const saved = fake.items()
     fake.fail('setItem')
     await tapNotes(0)
-    await press('消す')
+    await pressIcon('remove')
     expect(notes()).toEqual(['980', '500'])
     expect(root.querySelector('[role=alert]')).not.toBeNull()
     expect(fake.items()).toEqual(saved)
@@ -340,7 +348,7 @@ describe('deleting the selected notes', () => {
     list.scrollTop = 40
     await press('1', '2', '+', '3')
     await tapNotes(0)
-    await press('消す')
+    await pressIcon('remove')
     expect(formula()).toBe('12 + 3')
     expect(list.scrollTop).toBe(40)
   })

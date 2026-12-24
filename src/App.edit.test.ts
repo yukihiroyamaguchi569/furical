@@ -33,6 +33,14 @@ async function press(...texts: string[]) {
   await nextTick()
 }
 
+/** Presses the button with this class in the bar of the selected notes. It shows an icon. */
+async function pressIcon(name: 'edit' | 'remove') {
+  const button = root.querySelector<HTMLButtonElement>(`.bar .${name}`)
+  if (!button) throw new Error(`No button in the bar: ${name}`)
+  button.click()
+  await nextTick()
+}
+
 /** Taps the note at this place in the list. */
 async function tapNote(place: number) {
   root.querySelectorAll<HTMLButtonElement>('.note')[place]?.click()
@@ -47,8 +55,6 @@ const pressed = () =>
 describe('changing the numbers of a note', () => {
   const labels = () =>
     [...root.querySelectorAll('.note')].map((note) => note.getAttribute('aria-label'))
-  const has = (text: string) =>
-    [...root.querySelectorAll('button')].some((b) => b.textContent?.trim() === text)
   const blocked = () => [...root.querySelectorAll<HTMLElement>('.card')].map((card) => card.inert)
   const answer = () => textOf('.editor output')
   const editorLabel = () => root.querySelector('.editor')?.getAttribute('aria-label')
@@ -77,7 +83,7 @@ describe('changing the numbers of a note', () => {
     await press('1', '2', '0', '×', '1', '5', '付箋に残す')
     await press('1', '2', '+', '3', '×', '5', '00', '付箋に残す')
     await tapNote(0)
-    await press('修正')
+    await pressIcon('edit')
     typeName('お弁当')
     await press('決定')
     await press('1', '00', '付箋に残す')
@@ -85,22 +91,23 @@ describe('changing the numbers of a note', () => {
   afterEach(unmountApp)
 
   it('is offered only while exactly one note is selected', async () => {
-    expect(has('修正')).toBe(false)
+    const icons = () =>
+      [...root.querySelectorAll('.bar button')].map((b) => b.getAttribute('aria-label'))
+    expect(icons()).toEqual([])
     await tapNote(1)
-    expect(texts('.bar button')).toEqual(['修正', '消す'])
+    expect(icons()).toEqual(['選んだ付箋を修正する: お弁当', '選んだ付箋を消す: お弁当'])
     await tapNote(0)
-    expect(texts('.bar button')).toEqual(['消す'])
+    expect(icons()).toEqual(['選んだ付箋を消す: 100、お弁当'])
     await tapNote(0)
-    expect(has('修正')).toBe(true)
-    expect(root.querySelector('.edit')?.getAttribute('aria-label')).toBe(
-      '選んだ付箋を修正する: お弁当',
-    )
+    expect(icons()).toHaveLength(2)
+    // A screen reader reads the label, not the drawing.
+    expect(root.querySelectorAll('.bar svg:not([aria-hidden=true])')).toHaveLength(0)
   })
 
   it('changes the note, the total and the saved notes only with 決定', async () => {
     const saved = fake.items()
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     expect(editorLabel()).toBe('「お弁当」を修正しています')
     expect(root.querySelector('.bar')).toBeNull()
     await tapNumber(1)
@@ -126,7 +133,8 @@ describe('changing the numbers of a note', () => {
     const saved = fake.items()
     const before = labels()
     await tapNote(1)
-    await press('修正', '9')
+    await pressIcon('edit')
+    await press('9')
     await press('やめる')
     expect(labels()).toEqual(before)
     expect(fake.items()).toEqual(saved)
@@ -135,13 +143,14 @@ describe('changing the numbers of a note', () => {
     expect(document.activeElement).toBe(root.querySelectorAll('.note')[1])
 
     // It starts again from the note, not from what was typed before.
-    await press('修正')
+    await pressIcon('edit')
     expect(answer()).toBe('7,500')
   })
 
   it('ignores the operators and =', async () => {
     await tapNote(1)
-    await press('修正', '9')
+    await pressIcon('edit')
+    await press('9')
     const before = root.querySelector('.editor')?.textContent
     await press('+', '−', '×', '÷', '=')
     expect(root.querySelector('.editor')?.textContent).toBe(before)
@@ -150,7 +159,7 @@ describe('changing the numbers of a note', () => {
 
   it('changes a plain number, which still has no formula', async () => {
     await tapNote(0)
-    await press('修正')
+    await pressIcon('edit')
     expect(editorLabel()).toBe('「100」を修正しています')
     await press('2', '5', '決定')
     expect(labels()[0]).toBe('25')
@@ -162,7 +171,7 @@ describe('changing the numbers of a note', () => {
     await press('6', '÷', '2', '付箋に残す')
     const saved = fake.items()
     await tapNote(0)
-    await press('修正')
+    await pressIcon('edit')
     await tapNumber(1)
     await press('0')
     expect(answer()).toBe('計算できません')
@@ -175,7 +184,8 @@ describe('changing the numbers of a note', () => {
   it.each(['やめる', '決定'])('goes on with the calculation from before after %s', async (end) => {
     await press('7', '+', '8')
     await tapNote(1)
-    await press('修正', '9')
+    await pressIcon('edit')
+    await press('9')
     await press(end)
     expect(textOf('.formula')).toBe('7 + 8')
     await press('1', '=')
@@ -185,9 +195,9 @@ describe('changing the numbers of a note', () => {
   it('blocks every note while editing, and marks only the one', async () => {
     expect(blocked()).toEqual([false, false, false])
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     expect(blocked()).toEqual([true, true, true])
-    expect(has('消す')).toBe(false)
+    expect(root.querySelector('.bar')).toBeNull()
     const marked = [...root.querySelectorAll('.card')].map((c) => c.classList.contains('editing'))
     expect(marked).toEqual([false, true, false])
     await press('やめる')
@@ -196,7 +206,7 @@ describe('changing the numbers of a note', () => {
 
   it('changes only the name, keeping the numbers and the order', async () => {
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     typeName(' 夕食 ')
     await press('決定')
     expect(labels()).toEqual(['100', '夕食 (12 + 3) × 500 = 7,500', '120 × 15 = 1,800'])
@@ -204,7 +214,7 @@ describe('changing the numbers of a note', () => {
 
   it('removes the name when the box is emptied', async () => {
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     typeName('')
     await press('決定')
     expect(labels()[1]).toBe('(12 + 3) × 500 = 7,500')
@@ -213,17 +223,17 @@ describe('changing the numbers of a note', () => {
   it('forgets the typed name with やめる', async () => {
     const saved = fake.items()
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     typeName('夕食')
     await press('やめる')
     expect(fake.items()).toEqual(saved)
-    await press('修正')
+    await pressIcon('edit')
     expect(nameBox().value).toBe('お弁当')
   })
 
   it('sends the keys to the selected number while the name box is focused', async () => {
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     await tapNumber(1)
     nameBox().focus()
     expect(texts('.chip[aria-pressed=true]')).toEqual(['3'])
@@ -256,7 +266,7 @@ describe('changing the numbers of a note', () => {
 
   it('finishes typing the name when an empty place is tapped, but not the box itself', async () => {
     await tapNote(1)
-    await press('修正')
+    await pressIcon('edit')
     nameBox().focus()
     nameBox().click()
     expect(document.activeElement).toBe(nameBox())
@@ -267,7 +277,8 @@ describe('changing the numbers of a note', () => {
   it('warns when the change cannot be saved', async () => {
     fake.fail('setItem')
     await tapNote(0)
-    await press('修正', '5')
+    await pressIcon('edit')
+    await press('5')
     await press('決定')
     expect(labels()[0]).toBe('5')
     expect(root.querySelector('[role=alert]')).not.toBeNull()
