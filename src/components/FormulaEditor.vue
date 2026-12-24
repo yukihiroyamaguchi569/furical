@@ -4,8 +4,8 @@ import { formatNumber } from '../calc/formatNumber'
 import { editParts, editResult, type FormulaEdit } from '../calc/formulaEdit'
 import { MAX_NAME_LENGTH, type Note } from '../notes/notes'
 
-/** `note` is as it was before the edit. */
-const { note, edit } = defineProps<{ note: Note; edit: FormulaEdit }>()
+/** `note` is as it was before the edit. The calculation on the screen has none. */
+const { note = undefined, edit } = defineProps<{ note?: Note; edit: FormulaEdit }>()
 const emit = defineEmits<{ select: [index: number]; cancel: []; confirm: [name: string] }>()
 
 const parts = computed(() => editParts(edit))
@@ -15,8 +15,11 @@ const answer = computed(() => {
 })
 
 /** Not a v-model, which would miss a Japanese conversion still going on when 決定 is pressed. */
-const name = ref(note.name ?? '')
+const name = ref(note?.name ?? '')
 const nameInput = useTemplateRef('nameInput')
+const label = computed(() =>
+  note ? `「${note.name ?? formatNumber(note.value)}」を修正しています` : '式を修正しています',
+)
 
 /** Ends typing on Enter, but not on the Enter that confirms a Japanese conversion. */
 function finishTyping(event: KeyboardEvent) {
@@ -39,12 +42,9 @@ watch(
 </script>
 
 <template>
-  <div
-    class="editor"
-    role="group"
-    :aria-label="`「${note.name ?? formatNumber(note.value)}」を修正しています`"
-  >
+  <div class="editor" role="group" :aria-label="label">
     <input
+      v-if="note"
       ref="nameInput"
       :value="name"
       class="name"

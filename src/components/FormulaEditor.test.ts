@@ -90,6 +90,15 @@ describe('FormulaEditor', () => {
     expect(events.onConfirm).toHaveBeenCalledExactlyOnceWith('夕食')
   })
 
+  it('has no name for the calculation on the screen', () => {
+    const onConfirm = vi.fn()
+    mount(() => h(FormulaEditor, { edit: lunch, onConfirm }))
+    expect(root.querySelector('input')).toBeNull()
+    expect(groupLabel()).toBe('式を修正しています')
+    action(1)?.click()
+    expect(onConfirm).toHaveBeenCalledOnce()
+  })
+
   it('starts empty for a note without a name, which is told by its number', () => {
     mountEditor(lunch)
     expect(nameBox().value).toBe('')
