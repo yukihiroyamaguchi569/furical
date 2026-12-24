@@ -52,3 +52,12 @@ export function shownParts(state: CalculatorState): FormulaPart[] {
     ? partsWithOperator(texts, state.pending.operator)
     : formulaParts(texts)
 }
+
+/**
+ * About how wide a formula is, in em and never less than it really is, to choose a size that fits.
+ * Digits and operators take twice the space of the marks and spaces between them.
+ */
+export function formulaWidth(formula: string): number {
+  const narrow = formula.match(/[\s,.()]/g)?.length ?? 0
+  return (formula.length - narrow) * 0.65 + narrow * 0.35
+}
