@@ -74,7 +74,7 @@ describe('FormulaEditor', () => {
     const events = mountEditor(lunch, 'お弁当')
     expect(nameBox().value).toBe('お弁当')
     expect(nameBox().maxLength).toBe(20)
-    expect(groupLabel()).toBe('「お弁当」を直しています')
+    expect(groupLabel()).toBe('「お弁当」を修正しています')
     nameBox().value = '夕食'
     nameBox().dispatchEvent(new Event('input'))
     action(1)?.click()
@@ -94,7 +94,7 @@ describe('FormulaEditor', () => {
     mountEditor(lunch)
     expect(nameBox().value).toBe('')
     expect(nameBox().placeholder).toBe('名前…')
-    expect(groupLabel()).toBe('「7,500」を直しています')
+    expect(groupLabel()).toBe('「7,500」を修正しています')
   })
 
   // Safari reports the Enter that confirms a conversion with key code 229 and isComposing false.

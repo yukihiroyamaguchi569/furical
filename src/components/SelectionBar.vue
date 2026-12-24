@@ -10,10 +10,10 @@ const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
       v-if="names.length === 1"
       type="button"
       class="edit"
-      :aria-label="`選んだ付箋を直す: ${names[0]}`"
+      :aria-label="`選んだ付箋を修正する: ${names[0]}`"
       @click="emit('edit')"
     >
-      直す
+      修正
     </button>
     <p class="summary" role="status">
       <span class="count">選んだ {{ names.length }} 枚</span>{{ ' ' }}
