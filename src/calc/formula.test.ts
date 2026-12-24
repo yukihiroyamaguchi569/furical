@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Operator } from './calculate'
-import { formatFormula, formatFormulaWithOperator, type Formula } from './formula'
+import { formatNumber } from './formatNumber'
+import {
+  formatFormula,
+  formatFormulaWithOperator,
+  formulaParts,
+  mapNumbers,
+  type Formula,
+} from './formula'
 
 type Steps = [operator: Operator, operand: number][]
 
@@ -49,5 +56,65 @@ describe('formatFormulaWithOperator', () => {
     ['12 ÷ 3 +', [['divide', 3]], 'add'],
   ])('%s', (expected, steps, operator) => {
     expect(formatFormulaWithOperator(formulaOf(12, steps), operator)).toBe(expected)
+  })
+})
+
+describe('formulaParts', () => {
+  const nested = formulaOf(1, [
+    ['add', 2],
+    ['multiply', 3],
+    ['add', 4],
+    ['multiply', 5],
+  ])
+
+  it('numbers the numbers, and joins the parentheses that open together', () => {
+    expect(formulaParts(mapNumbers(nested, String))).toEqual([
+      { kind: 'text', text: '((' },
+      { kind: 'number', index: 0, text: '1' },
+      { kind: 'text', text: ' + ' },
+      { kind: 'number', index: 1, text: '2' },
+      { kind: 'text', text: ') × ' },
+      { kind: 'number', index: 2, text: '3' },
+      { kind: 'text', text: ' + ' },
+      { kind: 'number', index: 3, text: '4' },
+      { kind: 'text', text: ') × ' },
+      { kind: 'number', index: 4, text: '5' },
+    ])
+  })
+
+  it('has no text before the first number without parentheses', () => {
+    expect(formulaParts({ first: '12', steps: [] })).toEqual([
+      { kind: 'number', index: 0, text: '12' },
+    ])
+  })
+
+  it('shows the numbers as given, such as one being typed', () => {
+    const parts = formulaParts({ first: '-0', steps: [{ operator: 'divide', operand: '1.50' }] })
+    expect(parts.map(({ text }) => text)).toEqual(['-0', ' ÷ ', '1.50'])
+  })
+
+  it.each([nested, formulaOf(12, []), formulaOf(-1234.5, [['subtract', 1e12]])])(
+    'joins to the same text as formatFormula: %j',
+    (formula) => {
+      const parts = formulaParts(mapNumbers(formula, formatNumber))
+      expect(parts.map(({ text }) => text).join('')).toBe(formatFormula(formula))
+    },
+  )
+})
+
+describe('mapNumbers', () => {
+  it('replaces the numbers by their place and leaves the given formula as it was', () => {
+    const before = formulaOf(12, [
+      ['add', 3],
+      ['multiply', 500],
+    ])
+    const copy = structuredClone(before)
+    expect(mapNumbers(before, (number, index) => (index === 1 ? 30 : number))).toEqual(
+      formulaOf(12, [
+        ['add', 30],
+        ['multiply', 500],
+      ]),
+    )
+    expect(before).toEqual(copy)
   })
 })
