@@ -35,9 +35,10 @@ const lunch = startEdit({
 })
 
 describe('FormulaEditor', () => {
-  function mountEditor(edit: FormulaEdit) {
+  function mountEditor(edit: FormulaEdit, name?: string) {
     const events = { onSelect: vi.fn(), onCancel: vi.fn(), onConfirm: vi.fn() }
-    mount(() => h(FormulaEditor, { edit, ...events }))
+    const note = { id: 'a', value: 7500, ...(name === undefined ? {} : { name }) }
+    mount(() => h(FormulaEditor, { note, edit, ...events }))
     return events
   }
   const action = (place: number) => root.querySelectorAll<HTMLButtonElement>('.action')[place]
@@ -59,7 +60,55 @@ describe('FormulaEditor', () => {
     expect(events.onCancel).toHaveBeenCalledOnce()
     expect(events.onConfirm).not.toHaveBeenCalled()
     action(1)?.click()
-    expect(events.onConfirm).toHaveBeenCalledOnce()
+    expect(events.onConfirm).toHaveBeenCalledExactlyOnceWith('')
+  })
+
+  const nameBox = () => {
+    const box = root.querySelector<HTMLInputElement>('input.name')
+    if (!box) throw new Error('No name box')
+    return box
+  }
+  const groupLabel = () => root.querySelector('[role=group]')?.getAttribute('aria-label')
+
+  it('starts with the name of the note, and hands over the typed one with 決定', () => {
+    const events = mountEditor(lunch, 'お弁当')
+    expect(nameBox().value).toBe('お弁当')
+    expect(nameBox().maxLength).toBe(20)
+    expect(groupLabel()).toBe('「お弁当」を直しています')
+    nameBox().value = '夕食'
+    nameBox().dispatchEvent(new Event('input'))
+    action(1)?.click()
+    expect(events.onConfirm).toHaveBeenCalledExactlyOnceWith('夕食')
+  })
+
+  it('hands over a Japanese conversion that is still going on', () => {
+    const events = mountEditor(lunch)
+    nameBox().dispatchEvent(new Event('compositionstart'))
+    nameBox().value = '夕食'
+    nameBox().dispatchEvent(new Event('input'))
+    action(1)?.click()
+    expect(events.onConfirm).toHaveBeenCalledExactlyOnceWith('夕食')
+  })
+
+  it('starts empty for a note without a name, which is told by its number', () => {
+    mountEditor(lunch)
+    expect(nameBox().value).toBe('')
+    expect(nameBox().placeholder).toBe('名前…')
+    expect(groupLabel()).toBe('「7,500」を直しています')
+  })
+
+  // Safari reports the Enter that confirms a conversion with key code 229 and isComposing false.
+  it.each([
+    ['ends typing', { keyCode: 13 }, false],
+    ['goes on typing while converting', { keyCode: 13, isComposing: true }, true],
+    ['goes on typing after converting in Safari', { keyCode: 229 }, true],
+  ])('%s on Enter, without 決定', (_, init, staysFocused) => {
+    const events = mountEditor(lunch)
+    nameBox().focus()
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, ...init })
+    nameBox().dispatchEvent(enter)
+    expect(document.activeElement === nameBox()).toBe(staysFocused)
+    expect(events.onConfirm).not.toHaveBeenCalled()
   })
 
   it('cannot be confirmed without an answer', () => {

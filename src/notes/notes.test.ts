@@ -27,6 +27,8 @@ describe('renameNote', () => {
   it.each([
     ['昼ごはん', '昼ごはん'],
     ['  昼 ごはん　', '昼 ごはん'],
+    ['あ'.repeat(20), 'あ'.repeat(20)],
+    ['あ'.repeat(21), 'あ'.repeat(20)],
   ])('names only this note: %j → %j', (typed, name) => {
     const before = notesOf(10, 20)
     expect(renameNote(before, '1', typed)).toEqual([before[0], { id: '1', value: 20, name }])
