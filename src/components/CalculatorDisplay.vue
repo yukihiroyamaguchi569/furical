@@ -1,20 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { displayText, shownParts } from '../calc/calculatorDisplay'
+import { displayText, formulaWidth, shownParts } from '../calc/calculatorDisplay'
 import { valueToKeep, type CalculatorState } from '../calc/calculatorInput'
 
 const { state } = defineProps<{ state: CalculatorState }>()
 const emit = defineEmits<{ keep: []; edit: [index: number] }>()
 
 const parts = computed(() => shownParts(state))
-const formulaLength = computed(() => parts.value.reduce((sum, { text }) => sum + text.length, 0))
+const width = computed(() => formulaWidth(parts.value.map(({ text }) => text).join('')))
 const value = computed(() => (state.kind === 'failure' ? null : displayText(state)))
 const canKeep = computed(() => valueToKeep(state).ok)
 </script>
 
 <template>
   <div class="display">
-    <p class="line formula" :style="{ '--chars': formulaLength }">
+    <p class="line formula" :style="{ '--width': width }">
       <bdi dir="ltr"
         ><template v-for="(part, place) in parts" :key="place"
           ><button
@@ -113,7 +113,7 @@ const canKeep = computed(() => valueToKeep(state).ok)
 
 /*
  * A digit is at most 0.65em wide, so a long line shrinks to fit instead of overflowing.
- * A formula stops shrinking at 0.75rem. The right-to-left direction then cuts off its left end,
+ * A formula stops shrinking at 1rem. The right-to-left direction then cuts off its left end,
  * the oldest part, with an ellipsis; the bdi element keeps the formula itself left to right.
  */
 .formula {
@@ -121,12 +121,12 @@ const canKeep = computed(() => valueToKeep(state).ok)
   overflow: hidden;
   text-overflow: ellipsis;
   direction: rtl;
-  height: 1.5rem;
+  height: 1.75rem;
   /* Room for the buttons, over the lines around and without moving them. */
-  margin: -0.625rem 0;
-  padding: 0.625rem 0;
-  line-height: 1.5rem;
-  font-size: clamp(0.75rem, calc(100cqi / (max(var(--chars), 1) * 0.65)), 1.25rem);
+  margin: -0.5rem 0;
+  padding: 0.5rem 0;
+  line-height: 1.75rem;
+  font-size: clamp(1rem, calc(100cqi / max(var(--width), 1)), 1.5rem);
   color: var(--ink-soft);
 }
 
@@ -145,7 +145,7 @@ const canKeep = computed(() => valueToKeep(state).ok)
 /* Reaches beyond the text, to be easy to press. A margin would move the ellipsis over the text. */
 .number::after {
   position: absolute;
-  inset: -0.625rem -0.375rem;
+  inset: -0.5rem -0.375rem;
   content: '';
 }
 

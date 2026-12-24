@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayText, shownParts } from './calculatorDisplay'
+import { displayText, formulaWidth, shownParts } from './calculatorDisplay'
 import {
   initialState,
   pressKey,
@@ -224,6 +224,18 @@ describe('formula', () => {
   ])('%s → "%s"', (sequence, expected) => {
     const parts = shownParts(pressAll(sequence))
     expect(parts.map(({ text }) => text).join('')).toBe(expected)
+  })
+})
+
+describe('formulaWidth', () => {
+  it.each([
+    ['', 0],
+    ['12', 1.3],
+    ['12 × 3', 3.3],
+    ['(1.5 + 2) ÷ -3', 7],
+    ['1,200 − 3', 4.95],
+  ])('"%s" takes about %d em', (formula, width) => {
+    expect(formulaWidth(formula)).toBeCloseTo(width)
   })
 })
 
