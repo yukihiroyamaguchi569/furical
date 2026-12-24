@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import { cleanName, MAX_NAME_LENGTH } from '../notes/notes'
 
 /** `name` and `formula` are empty when the note has none. */
 const { text, formula, name, editing } = defineProps<{
@@ -10,11 +9,11 @@ const { text, formula, name, editing } = defineProps<{
   selected: boolean
   editing: boolean
 }>()
-const emit = defineEmits<{ toggle: []; rename: [name: string] }>()
+const emit = defineEmits<{ toggle: [] }>()
 
 const card = useTemplateRef('card')
-const input = useTemplateRef('input')
 const button = useTemplateRef('button')
+const figures = useTemplateRef('figures')
 
 const label = computed(() =>
   [name, formula && `${formula} =`, text].filter((part) => part !== '').join(' '),
@@ -33,42 +32,14 @@ watch(
     if (!isEditing) return button.value?.focus()
     card.value?.scrollIntoView({ block: 'nearest' })
     // Where the list is lower than the note, the formula and the amount matter most.
-    button.value?.scrollIntoView({ block: 'nearest' })
+    figures.value?.scrollIntoView({ block: 'nearest' })
   },
   { flush: 'post' },
 )
-
-/** Ends typing on Enter, but not on the Enter that confirms a Japanese conversion. */
-function finishTyping(event: KeyboardEvent) {
-  // Safari ends the composition before this event, and then only the key "Process" tells.
-  const isConverting = event.isComposing || event.keyCode === 229
-  if (!isConverting) input.value?.blur()
-}
-
-function saveName() {
-  if (!input.value) return
-  const next = cleanName(input.value.value)
-  // When only spaces changed, the name stays the same and Vue would leave them in the box.
-  input.value.value = next
-  if (next !== name) emit('rename', next)
-}
 </script>
 
 <template>
   <li ref="card" class="card" :class="{ selected, editing }">
-    <input
-      ref="input"
-      class="name"
-      type="text"
-      :value="name"
-      placeholder="名前…"
-      :aria-label="`${text} の名前`"
-      :maxlength="MAX_NAME_LENGTH"
-      autocomplete="off"
-      enterkeyhint="done"
-      @keydown.enter="finishTyping"
-      @blur="saveName"
-    />
     <button
       ref="button"
       type="button"
@@ -77,8 +48,11 @@ function saveName() {
       :aria-label="label"
       @click="toggle"
     >
-      <span v-if="formula" class="note-formula">{{ formula }}</span>
-      <span class="amount" :style="{ '--chars': text.length }">{{ text }}</span>
+      <span v-if="name" class="name">{{ name }}</span>
+      <span ref="figures" class="figures">
+        <span v-if="formula" class="note-formula">{{ formula }}</span>
+        <span class="amount" :style="{ '--chars': text.length }">{{ text }}</span>
+      </span>
     </button>
     <span v-if="selected && !editing" class="check" aria-hidden="true">✓</span>
   </li>
@@ -106,9 +80,7 @@ function saveName() {
   box-shadow: none;
 }
 
-.name,
 .note {
-  display: block;
   box-sizing: border-box;
   width: 100%;
   border: 0;
@@ -118,39 +90,26 @@ function saveName() {
   background: transparent;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* iOS zooms into a text box below 16px. The screen turns selection off, which would block typing. */
-.name {
-  height: 2.25rem;
-  margin: 0;
-  padding: 0 0.75rem 0 1.125rem;
-  font-size: 1rem;
-  text-overflow: ellipsis;
-  user-select: text;
-  -webkit-user-select: text;
-  -webkit-touch-callout: default;
-  scroll-margin: 0.375rem;
-}
-
-.name::placeholder {
-  color: var(--ink-soft);
-  opacity: 0.7;
-}
-
-.name:focus {
-  outline: none;
-  background: #fff6d6;
-  box-shadow: inset 0 -0.125rem var(--accent);
-}
-
-/* In a row with a taller note, the button fills the card and the amount stays at the bottom. */
-.note {
+  /* In a row with a taller note, the button fills the card and the amount stays at the bottom. */
   display: flex;
   flex: 1;
   flex-direction: column;
-  justify-content: flex-end;
   padding: 0 0.75rem;
+}
+
+.name {
+  overflow: hidden;
+  padding-left: 0.375rem;
+  line-height: 2.25rem;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figures {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
   text-align: right;
 }
 

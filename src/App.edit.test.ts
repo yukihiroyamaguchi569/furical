@@ -76,10 +76,10 @@ describe('changing the numbers of a note', () => {
     mountApp()
     await press('1', '2', '0', '×', '1', '5', '付箋に残す')
     await press('1', '2', '+', '3', '×', '5', '00', '付箋に残す')
-    const box = root.querySelector<HTMLInputElement>('.name')
-    if (!box) throw new Error('No name box')
-    box.value = 'お弁当'
-    box.dispatchEvent(new Event('blur'))
+    await tapNote(0)
+    await press('直す')
+    typeName('お弁当')
+    await press('決定')
     await press('1', '00', '付箋に残す')
   })
   afterEach(unmountApp)
@@ -233,16 +233,36 @@ describe('changing the numbers of a note', () => {
     expect(nameBox().value).toBe('お弁当')
   })
 
-  it('keeps the name that was being typed when 直す is pressed', async () => {
+  it('shows the names as text, and nothing on a note without one', () => {
+    expect(texts('.card')).toEqual(['100', 'お弁当(12 + 3) × 5007,500', '120 × 151,800'])
+    expect(root.querySelector('.card input')).toBeNull()
+  })
+
+  it('selects a note, and lets go of it, when its name is pressed', async () => {
+    const name = root.querySelector<HTMLElement>('.card .name')
+    name?.click()
+    await nextTick()
+    expect(pressed()).toEqual([false, true, false])
+    name?.click()
+    await nextTick()
+    expect(pressed()).toEqual([false, false, false])
+  })
+
+  it('names what the delete button deletes', async () => {
     await tapNote(0)
-    const box = root.querySelector<HTMLInputElement>('.card .name')
-    if (!box) throw new Error('No name box')
-    box.focus()
-    box.value = '切手'
+    await tapNote(1)
+    const label = root.querySelector('.remove')?.getAttribute('aria-label')
+    expect(label).toBe('選んだ付箋を消す: 100、お弁当')
+  })
+
+  it('finishes typing the name when an empty place is tapped, but not the box itself', async () => {
+    await tapNote(1)
     await press('直す')
-    expect(nameBox().value).toBe('切手')
-    await press('5', '決定')
-    expect(labels()[0]).toBe('切手 5')
+    nameBox().focus()
+    nameBox().click()
+    expect(document.activeElement).toBe(nameBox())
+    root.querySelector<HTMLElement>('.board')?.click()
+    expect(document.activeElement).not.toBe(nameBox())
   })
 
   it('warns when the change cannot be saved', async () => {
