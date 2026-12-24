@@ -19,7 +19,6 @@ const { notes, total, selectedIds, selectedTotal } = defineProps<{
 }>()
 const emit = defineEmits<{
   toggle: [id: string]
-  clearSelection: []
   editSelected: []
   removeSelected: []
 }>()
@@ -103,7 +102,6 @@ async function removeSelected() {
       v-if="selectedIds.size > 0 && !editing"
       :names="selectedNames"
       :total-text="selectedTotalText"
-      @clear="emit('clearSelection')"
       @edit="emit('editSelected')"
       @remove="removeSelected"
     />

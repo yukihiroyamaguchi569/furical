@@ -1,11 +1,10 @@
 <script setup lang="ts">
 defineProps<{ names: string[]; totalText: string }>()
-const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
+const emit = defineEmits<{ edit: []; remove: [] }>()
 </script>
 
 <template>
   <div class="bar">
-    <button type="button" class="clear" aria-label="選択を解除" @click="emit('clear')">解除</button>
     <button
       v-if="names.length === 1"
       type="button"
@@ -43,7 +42,6 @@ const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
   background: var(--ink);
 }
 
-.clear,
 .edit,
 .remove {
   padding: 0 1rem;
@@ -55,19 +53,14 @@ const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
   -webkit-tap-highlight-color: transparent;
 }
 
-.clear {
-  border-right: 0.0625rem solid rgb(255 255 255 / 30%);
-  background: transparent;
-}
-
-/* Next to the harmless button, away from the red one. */
+/* Away from the red one. */
 .edit {
-  margin-left: -0.75rem;
+  border-right: 0.0625rem solid rgb(255 255 255 / 30%);
   font-weight: 700;
   background: var(--accent);
 }
 
-/* At the far end from the harmless button, and the only red one. */
+/* At the far end from the other button, and the only red one. */
 .remove {
   font-weight: 700;
   background: #b3392c;
@@ -82,7 +75,6 @@ const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
   }
 }
 
-.clear:focus-visible,
 .edit:focus-visible,
 .remove:focus-visible {
   outline: 0.1875rem solid var(--note);
@@ -101,6 +93,11 @@ const emit = defineEmits<{ clear: []; edit: []; remove: [] }>()
   margin: 0;
   line-height: 1.15;
   white-space: nowrap;
+}
+
+/* With more than one note there is no button on the left. */
+.summary:first-child {
+  margin-left: 1rem;
 }
 
 .count {
