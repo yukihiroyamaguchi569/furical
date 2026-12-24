@@ -72,15 +72,21 @@ export function calculate(left: number, operator: Operator, right: number): Calc
 }
 
 /**
- * Divides by a whole number above 0 and rounds to 2 decimals, with halves away from 0. Rounds the
- * exact quotient: one that was first cut to a number could fall on the wrong side of a half.
+ * Divides by a whole number above 0 and rounds to a whole number, or to 2 significant digits below
+ * 10, with halves away from 0. Rounds the exact quotient: one that was first cut to a number could
+ * fall on the wrong side of a half.
  */
-export function divideToHundredths(value: number, count: number): number {
+export function divideRounded(value: number, count: number): number {
   const { coefficient, exponent } = toDecimal(value)
-  const shift = exponent + 2
-  const top = coefficient * 10n ** BigInt(Math.max(shift, 0))
-  const bottom = BigInt(count) * 10n ** BigInt(Math.max(-shift, 0))
-  // BigInt division cuts toward 0, so first add half of the divisor away from 0.
-  const rounded = (2n * top + (top < 0n ? -bottom : bottom)) / (2n * bottom)
-  return toNumber({ coefficient: rounded, exponent: -2 })
+  const size = coefficient < 0n ? -coefficient : coefficient
+  const bottom = BigInt(count) * 10n ** BigInt(Math.max(-exponent, 0))
+  let top = size * 10n ** BigInt(Math.max(exponent, 0))
+  let decimals = 0
+  while (top > 0n && top < 10n * bottom) {
+    top *= 10n
+    decimals++
+  }
+  // BigInt division cuts, so first add half of the divisor.
+  const rounded = (2n * top + bottom) / (2n * bottom)
+  return toNumber({ coefficient: coefficient < 0n ? -rounded : rounded, exponent: -decimals })
 }

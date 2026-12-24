@@ -1,4 +1,4 @@
-import { calculate, divideToHundredths, type CalculationResult } from '../calc/calculate'
+import { calculate, divideRounded, type CalculationResult } from '../calc/calculate'
 import type { Formula } from '../calc/formula'
 
 /** `name` is left out when the note has none, and `formula` when no calculation led to the value. */
@@ -62,7 +62,7 @@ export function sumNotes(notes: Note[]): CalculationResult {
   )
 }
 
-/** The total per note, rounded to 2 decimals. Null without notes or without a total. */
+/** The total per note, rounded to be read at a glance. Null without notes or without a total. */
 export function averageOf(total: CalculationResult, count: number): number | null {
-  return total.ok && count > 0 ? divideToHundredths(total.value, count) : null
+  return total.ok && count > 0 ? divideRounded(total.value, count) : null
 }

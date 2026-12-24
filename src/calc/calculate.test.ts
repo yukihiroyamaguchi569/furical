@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculate, divideToHundredths, type Operator } from './calculate'
+import { calculate, divideRounded, type Operator } from './calculate'
 
 type Case = [left: number, operator: Operator, right: number, expected: number]
 
@@ -109,38 +109,49 @@ describe('results and inputs that are not finite', () => {
   })
 })
 
-describe('divideToHundredths', () => {
+describe('divideRounded', () => {
   it.each<[value: number, count: number, expected: number]>([
+    // From 10 on, a whole number.
+    [8104, 3, 2701],
+    [4547, 1, 4547],
     [3904, 4, 976],
-    [4046, 3, 1348.67],
-    [1, 4, 0.25],
+    [12.5, 1, 13],
+    [12.4999, 1, 12],
+    [21, 2, 11],
+    [10.4, 1, 10],
+    [10, 1, 10],
+    // Below 10, 2 significant digits.
+    [9.96, 1, 10],
+    [9.95, 1, 10],
+    [9.94, 1, 9.9],
+    [10, 3, 3.3],
+    [5, 3, 1.7],
+    [1, 1, 1],
+    [0.996, 1, 1],
+    [1, 3, 0.33],
     [0.3, 2, 0.15],
-    [5, 3, 1.67],
-    [4, 3, 1.33],
-    [980, 1, 980],
+    [0.0123, 1, 0.012],
     [0, 3, 0],
-    // Halves go away from 0, also where the binary number is a little below the half.
-    [0.125, 1, 0.13],
-    [1.005, 1, 1.01],
-    [2.01, 2, 1.01],
-    [0.01, 2, 0.01],
-    [0.0149, 3, 0],
-    [0.0151, 3, 0.01],
-    [-0.125, 1, -0.13],
-    [-1.005, 1, -1.01],
-    [-5, 3, -1.67],
-    [-4, 3, -1.33],
-    // Just below a half, but nearer to it than a number can tell.
-    [0.22499999999999998, 3, 0.07],
+    // Halves, also where the binary number is a little below the half.
+    [3.35, 1, 3.4],
+    [1.005, 1, 1],
+    [0.145, 1, 0.15],
+    // Just below a half. Cutting the quotient to a number first would give the half itself.
+    [3.4499999999999997, 3, 1.1],
+    [0.43499999999999994, 3, 0.14],
+    [0.22499999999999998, 3, 0.075],
+    // A negative number is rounded like the positive one.
+    [-12.5, 1, -13],
+    [-3.35, 1, -3.4],
+    [-9.96, 1, -10],
+    [-5, 3, -1.7],
+    [-8104, 3, -2701],
+    // Very large and very small.
     [999999999999, 3, 333333333333],
-    [1000000000000, 3, 333333333333.33],
     [1e300, 4, 2.5e299],
-    [5e-324, 1, 0],
+    [1.234e-7, 1, 1.2e-7],
+    [5e-324, 1, 5e-324],
   ])('%d ÷ %d → %d', (value, count, expected) => {
-    expect(divideToHundredths(value, count)).toBe(expected)
-  })
-
-  it.each([-0.004, -1e-200])('does not return -0 for %d', (value) => {
-    expect(divideToHundredths(value, 1)).toBe(0)
+    expect(divideRounded(value, count)).toBe(expected)
   })
 })
