@@ -262,14 +262,6 @@ describe('selecting notes', () => {
     expect(bar()).toBeUndefined()
   })
 
-  it('clears the whole selection and keeps the notes', async () => {
-    await tapNotes(0, 1)
-    await press('解除')
-    expect(pressed()).toEqual([false, false, false])
-    expect(bar()).toBeUndefined()
-    expect(notes()).toEqual(['3', '980', '500'])
-  })
-
   it('keeps the selection on the same notes when a new note is added', async () => {
     await tapNotes(0)
     await press('7', '付箋に残す')

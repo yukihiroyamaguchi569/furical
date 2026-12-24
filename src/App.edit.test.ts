@@ -87,13 +87,9 @@ describe('changing the numbers of a note', () => {
   it('is offered only while exactly one note is selected', async () => {
     expect(has('修正')).toBe(false)
     await tapNote(1)
-    expect([...root.querySelectorAll('.bar button')].map((b) => b.textContent?.trim())).toEqual([
-      '解除',
-      '修正',
-      '消す',
-    ])
+    expect(texts('.bar button')).toEqual(['修正', '消す'])
     await tapNote(0)
-    expect(has('修正')).toBe(false)
+    expect(texts('.bar button')).toEqual(['消す'])
     await tapNote(0)
     expect(has('修正')).toBe(true)
     expect(root.querySelector('.edit')?.getAttribute('aria-label')).toBe(

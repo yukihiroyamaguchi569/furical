@@ -82,7 +82,6 @@ function confirmEdit(id: string, edit: FormulaEdit, name: string) {
       :selected-total="selectedTotal"
       :editing="editing !== null"
       @toggle="toggle"
-      @clear-selection="clearSelection"
       @edit-selected="editSelected"
       @remove-selected="removeSelected"
     />
