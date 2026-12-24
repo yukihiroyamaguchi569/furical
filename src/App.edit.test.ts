@@ -24,7 +24,7 @@ function unmountApp() {
 /** Presses the buttons that show these texts. A note can show the same text as a key. */
 async function press(...texts: string[]) {
   for (const text of texts) {
-    const button = [...root.querySelectorAll<HTMLButtonElement>('button:not(.note)')].find(
+    const button = [...root.querySelectorAll<HTMLButtonElement>('button:not(.note, .number)')].find(
       (b) => b.textContent?.trim() === text,
     )
     if (!button) throw new Error(`No button: ${text}`)
@@ -271,5 +271,110 @@ describe('changing the numbers of a note', () => {
     await press('決定')
     expect(labels()[0]).toBe('5')
     expect(root.querySelector('[role=alert]')).not.toBeNull()
+  })
+})
+
+describe('changing the numbers of the calculation on the screen', () => {
+  const formula = () => textOf('.display .formula')
+  const output = () => textOf('output')
+  const label = (selector: string) => root.querySelector(selector)?.getAttribute('aria-label')
+
+  /** Presses the number at this place of the formula. */
+  async function pressNumber(place: number) {
+    root.querySelectorAll<HTMLButtonElement>('.number')[place]?.click()
+    await nextTick()
+  }
+
+  beforeEach(() => {
+    fake = createFakeStorage()
+    mountApp()
+  })
+  afterEach(unmountApp)
+
+  it('offers every number of the formula, and nothing without a formula', async () => {
+    await press('5')
+    expect(root.querySelector('.number')).toBeNull()
+    await press('C', '1', '2', '+', '3', '×', '5', '00')
+    const labels = [...root.querySelectorAll('.number')].map((n) => n.getAttribute('aria-label'))
+    expect(labels).toEqual(['12 を修正する', '3 を修正する', '500 を修正する'])
+    expect(formula()).toBe('(12 + 3) × 500')
+  })
+
+  it('starts with the pressed number, without a name', async () => {
+    await press('1', '2', '+', '3', '×', '5', '00')
+    await pressNumber(1)
+    expect(label('.editor')).toBe('式を修正しています')
+    expect(root.querySelector('.editor .name')).toBeNull()
+    expect(textOf('.chip[aria-pressed=true]')).toBe('3')
+    expect(document.activeElement).toBe(root.querySelectorAll('.chip')[1])
+    expect(output()).toBe('7,500')
+    expect(root.querySelectorAll('.keypad button:disabled')).toHaveLength(5)
+  })
+
+  it('goes on with the number being typed after 決定', async () => {
+    await press('1', '2', '+', '3', '×', '5')
+    await pressNumber(1)
+    await press('8', '決定')
+    expect(formula()).toBe('(12 + 8) × 5')
+    expect(output()).toBe('5')
+    expect(document.activeElement).toBe(root.querySelectorAll('.number')[1])
+    await press('00', '=')
+    expect(output()).toBe('10,000')
+  })
+
+  it('goes on after an operator', async () => {
+    await press('1', '2', '+', '3', '×')
+    await pressNumber(0)
+    expect(textOf('.editor .formula')).toBe('12 + 3')
+    await press('2', '0', '決定')
+    expect(formula()).toBe('(20 + 3) ×')
+    await press('2', '=')
+    expect(output()).toBe('46')
+  })
+
+  it('changes the answer after =, which is kept with the new formula', async () => {
+    await press('1', '2', '+', '3', '=')
+    await pressNumber(1)
+    await press('8', '決定')
+    expect(output()).toBe('20')
+    await press('付箋に残す')
+    expect(label('.note')).toBe('12 + 8 = 20')
+  })
+
+  it('changes nothing with やめる', async () => {
+    await press('1', '2', '+', '3', '×', '5')
+    await pressNumber(0)
+    await press('9', 'やめる')
+    expect(formula()).toBe('(12 + 3) × 5')
+    expect(document.activeElement).toBe(root.querySelectorAll('.number')[0])
+    await press('0', '=')
+    expect(output()).toBe('750')
+  })
+
+  it('mends a failed calculation, but cannot confirm another one', async () => {
+    await press('6', '÷', '0', '=')
+    expect(output()).toBe('計算できません')
+    await pressNumber(1)
+    await press('決定')
+    expect(root.querySelector('.editor')).not.toBeNull()
+    await press('2')
+    await press('決定')
+    expect(output()).toBe('3')
+    expect(formula()).toBe('6 ÷ 2')
+  })
+
+  it('blocks the notes meanwhile, and then brings back the selection and its bar', async () => {
+    await press('7', '付箋に残す', '1', '+', '2')
+    await tapNote(0)
+    await pressNumber(0)
+    const card = root.querySelector<HTMLElement>('.card')
+    expect(card?.inert).toBe(true)
+    expect(card?.classList.contains('editing')).toBe(false)
+    expect(root.querySelector('.bar')).toBeNull()
+    await press('5', '決定')
+    expect(card?.inert).toBe(false)
+    expect(pressed()).toEqual([true])
+    expect(textOf('.bar [role=status]')).toBe('選んだ 1 枚 7')
+    expect(label('.note')).toBe('7')
   })
 })

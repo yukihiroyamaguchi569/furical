@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { displayText, formulaText } from './calculatorDisplay'
+import { displayText, shownParts } from './calculatorDisplay'
 import {
   initialState,
   pressKey,
@@ -222,7 +222,8 @@ describe('formula', () => {
     ['12 + 3 ÷ 0 = 7 + 1', '7 + 1'],
     ['12 + 3 × C', ''],
   ])('%s → "%s"', (sequence, expected) => {
-    expect(formulaText(pressAll(sequence))).toBe(expected)
+    const parts = shownParts(pressAll(sequence))
+    expect(parts.map(({ text }) => text).join('')).toBe(expected)
   })
 })
 

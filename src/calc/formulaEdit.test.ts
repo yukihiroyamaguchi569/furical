@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { initialState, pressKey, valueToKeep, type CalculatorKey } from './calculatorInput'
 import type { Formula } from './formula'
 import {
+  applyEdit,
   editParts,
   editResult,
   isEditKey,
   pressEditKey,
   selectNumber,
   startEdit,
+  startStateEdit,
   type FormulaEdit,
 } from './formulaEdit'
 
@@ -34,9 +36,11 @@ function keysOf(sequence: string): CalculatorKey[] {
   })
 }
 
+const stateOf = (sequence: string) => keysOf(sequence).reduce(pressKey, initialState)
+
 /** The note that the calculator keeps after these keys. */
 function noteOf(sequence: string): { value: number; formula: Formula } {
-  const kept = valueToKeep(keysOf(sequence).reduce(pressKey, initialState))
+  const kept = valueToKeep(stateOf(sequence))
   if (!kept.ok) throw new Error(`Cannot be kept: ${sequence}`)
   return kept
 }
@@ -209,5 +213,76 @@ describe('editResult', () => {
     const formula: Formula = { first: 1, steps: [{ operator: 'multiply', operand: 1e308 }] }
     const edit = type(startEdit({ value: 1e308, formula }), '9')
     expect(editResult(edit)).toEqual({ ok: false, reason: 'not-finite' })
+  })
+})
+
+describe('editing the calculation on the screen', () => {
+  /** Changes one number of the calculation, and goes on from there. */
+  function edited(sequence: string, index: number, typed: string) {
+    const state = stateOf(sequence)
+    const edit = startStateEdit(state, index)
+    if (!edit) throw new Error(`Nothing to edit: ${sequence}`)
+    return applyEdit(state, type(edit, typed))
+  }
+
+  it.each<[before: string, index: number, typed: string, after: string]>([
+    // An operator waits for its right number.
+    ['12 +', 0, '20', '20 +'],
+    ['12 + 3 ×', 1, '8', '12 + 8 ×'],
+    // A number is being typed.
+    ['12 + 3 × 50', 0, '20', '20 + 3 × 50'],
+    ['12 + 3 × 50', 1, '8', '12 + 8 × 50'],
+    ['12 + 3 × 1.', 1, '8', '12 + 8 × 1.'],
+    ['12 + 3 × ±', 1, '8', '12 + 8 × ±'],
+    ['12 + 3 × 50', 1, '±', '12 + 3 ± × 50'],
+    // The number being typed is replaced as the others are, and can then be typed on.
+    ['12 + 3 × 50', 2, '6', '12 + 3 × 6'],
+    ['12 + 3 × 50', 2, '7.', '12 + 3 × 7.'],
+    ['12 + 3 × 1.', 2, '±', '12 + 3 × 1. ±'],
+    ['12 + 3 × 1. ±', 2, '±', '12 + 3 × 1.'],
+    ['12 + 3 × 1.', 2, '±±', '12 + 3 × 1.'],
+    ['12 + 3 × 50', 2, 'C', '12 + 3 × 0'],
+    // After =, and after a calculation that went on from there.
+    ['12 + 3 × 50 =', 2, '6', '12 + 3 × 6 ='],
+    ['12 + 3 = × 50', 0, '20', '20 + 3 = × 50'],
+    // A failed calculation can be mended.
+    ['6 ÷ 0 =', 1, '2', '6 ÷ 2 ='],
+    ['6 ÷ 0 +', 1, '2', '6 ÷ 2 ='],
+    // Nothing is rounded in between.
+    ['1 ÷ 3 ×', 1, '6', '1 ÷ 6 ×'],
+  ])('%s, number %d changed with %s, is like %s', (before, index, typed, after) => {
+    // A changed number is held as its value, so 3 ± and -3 are the same.
+    expect(edited(before, index, typed)).toEqual(stateOf(after))
+  })
+
+  it.each(['12 + 3 ×', '12 + 3 × 1.', '12 + 3 × ±', '1 ÷ 3 × 7 =', '6 ÷ 0 ='])(
+    'changes nothing when nothing was typed: %s',
+    (sequence) => {
+      expect(edited(sequence, 0, '')).toEqual(stateOf(sequence))
+    },
+  )
+
+  it('goes on with the next keys, and is kept with the new formula', () => {
+    const state = keysOf('0 =').reduce(pressKey, edited('12 + 3 × 5', 1, '8'))
+    expect(valueToKeep(state)).toEqual(valueToKeep(stateOf('12 + 8 × 50 =')))
+  })
+
+  it.each(['', '5', '5 =', '12 + 3 = ±', '12 + 3 C'])('has nothing to edit after "%s"', (keys) => {
+    expect(startStateEdit(stateOf(keys), 0)).toBeNull()
+  })
+
+  it('selects the pressed number, and leaves out an operator without a right number', () => {
+    const edit = startStateEdit(stateOf('12 + 3 ×'), 1)
+    expect(edit?.selected).toBe(1)
+    expect(edit && show(edit)).toBe('12 + 3')
+  })
+
+  it.each([
+    ['12 ÷ 3', 1, '0'],
+    ['12 ÷ 3 +', 1, '0'],
+    ['12 ÷ 3 =', 1, '0'],
+    ['12 ÷ 3 + 5', 1, '0'],
+  ])('changes nothing without an answer: %s, number %d changed with %s', (keys, index, typed) => {
+    expect(edited(keys, index, typed)).toEqual(stateOf(keys))
   })
 })

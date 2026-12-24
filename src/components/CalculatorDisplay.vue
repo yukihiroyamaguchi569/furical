@@ -1,20 +1,33 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { displayText, formulaText } from '../calc/calculatorDisplay'
+import { displayText, shownParts } from '../calc/calculatorDisplay'
 import { valueToKeep, type CalculatorState } from '../calc/calculatorInput'
 
 const { state } = defineProps<{ state: CalculatorState }>()
-const emit = defineEmits<{ keep: [] }>()
+const emit = defineEmits<{ keep: []; edit: [index: number] }>()
 
-const formula = computed(() => formulaText(state))
+const parts = computed(() => shownParts(state))
+const formulaLength = computed(() => parts.value.reduce((sum, { text }) => sum + text.length, 0))
 const value = computed(() => (state.kind === 'failure' ? null : displayText(state)))
 const canKeep = computed(() => valueToKeep(state).ok)
 </script>
 
 <template>
   <div class="display">
-    <p class="line formula" :style="{ '--chars': formula.length }">
-      <bdi dir="ltr">{{ formula }}</bdi>
+    <p class="line formula" :style="{ '--chars': formulaLength }">
+      <bdi dir="ltr"
+        ><template v-for="(part, place) in parts" :key="place"
+          ><button
+            v-if="part.kind === 'number'"
+            type="button"
+            class="number"
+            :aria-label="`${part.text} を修正する`"
+            @click="emit('edit', part.index)"
+          >
+            {{ part.text }}</button
+          ><template v-else>{{ part.text }}</template></template
+        ></bdi
+      >
     </p>
     <div class="row">
       <button type="button" class="keep" :disabled="!canKeep" @click="emit('keep')">
@@ -56,6 +69,8 @@ const canKeep = computed(() => valueToKeep(state).ok)
 }
 
 .keep {
+  /* Above the room that the formula takes. */
+  position: relative;
   padding: 0.375rem 0.75rem;
   border: 0;
   border-radius: 0.125rem;
@@ -102,13 +117,40 @@ const canKeep = computed(() => valueToKeep(state).ok)
  * the oldest part, with an ellipsis; the bdi element keeps the formula itself left to right.
  */
 .formula {
+  position: relative;
   overflow: hidden;
   text-overflow: ellipsis;
   direction: rtl;
   height: 1.5rem;
+  /* Room for the buttons, over the lines around and without moving them. */
+  margin: -0.625rem 0;
+  padding: 0.625rem 0;
   line-height: 1.5rem;
   font-size: clamp(0.75rem, calc(100cqi / (max(var(--chars), 1) * 0.65)), 1.25rem);
   color: var(--ink-soft);
+}
+
+/* Looks like plain text. */
+.number {
+  position: relative;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Reaches beyond the text, to be easy to press. A margin would move the ellipsis over the text. */
+.number::after {
+  position: absolute;
+  inset: -0.625rem -0.375rem;
+  content: '';
+}
+
+.number:focus-visible {
+  outline: 0.125rem solid var(--accent);
 }
 
 .value,

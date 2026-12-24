@@ -1,6 +1,15 @@
-import type { CalculatorState } from './calculatorInput'
+import { resultOf, type CalculatorState } from './calculatorInput'
 import { formatEntry, formatNumber } from './formatNumber'
-import { formatFormula, formatFormulaWithOperator } from './formula'
+import {
+  formulaParts,
+  mapNumbers,
+  partsWithOperator,
+  type FormulaOf,
+  type FormulaPart,
+} from './formula'
+
+/** One number, as the calculator holds it: a result until it is touched, then an entry. */
+export type NumberState = Extract<CalculatorState, { kind: 'entering' | 'result' }>
 
 /** The main number. A failure has none; the screen words its message from `reason`. */
 export function displayText(state: Exclude<CalculatorState, { kind: 'failure' }>): string {
@@ -14,17 +23,32 @@ export function displayText(state: Exclude<CalculatorState, { kind: 'failure' }>
   }
 }
 
-/** The whole formula, such as `(12 + 3) × 500`. Empty until an operator is pressed. */
-export function formulaText(state: CalculatorState): string {
+/** The numbers of the calculation on the screen, or null until an operator is pressed. */
+export function shownNumbers(state: CalculatorState): FormulaOf<NumberState> | null {
   switch (state.kind) {
-    case 'entering':
-      return state.pending
-        ? `${formatFormulaWithOperator(state.pending.formula, state.pending.operator)} ${formatEntry(state.entry)}`
-        : ''
+    case 'entering': {
+      if (!state.pending) return null
+      const { formula, operator } = state.pending
+      const { first, steps } = mapNumbers(formula, (number) => resultOf(number))
+      const operand = { ...state, pending: null }
+      return { first, steps: [...steps, { operator, operand }] }
+    }
     case 'awaiting-right':
-      return formatFormulaWithOperator(state.pending.formula, state.pending.operator)
+      return mapNumbers(state.pending.formula, (number) => resultOf(number))
     case 'result':
     case 'failure':
-      return state.formula.steps.length > 0 ? formatFormula(state.formula) : ''
+      return state.formula.steps.length > 0
+        ? mapNumbers(state.formula, (number) => resultOf(number))
+        : null
   }
+}
+
+/** The whole formula, such as `(12 + 3) × 500`. Empty until an operator is pressed. */
+export function shownParts(state: CalculatorState): FormulaPart[] {
+  const numbers = shownNumbers(state)
+  if (!numbers) return []
+  const texts = mapNumbers(numbers, displayText)
+  return state.kind === 'awaiting-right'
+    ? partsWithOperator(texts, state.pending.operator)
+    : formulaParts(texts)
 }

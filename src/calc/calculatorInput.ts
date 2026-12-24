@@ -109,8 +109,11 @@ function pressToggleSign(state: CalculatorState): CalculatorState {
   // Subtracting from 0 keeps 0 from becoming -0.
   if (state.kind === 'result') return resultOf(0 - state.value)
   const current = continueEntry(state)
-  const { entry } = current
-  return { ...current, entry: entry.startsWith('-') ? entry.slice(1) : `-${entry}` }
+  return { ...current, entry: toggleEntrySign(current.entry) }
+}
+
+export function toggleEntrySign(entry: string): string {
+  return entry.startsWith('-') ? entry.slice(1) : `-${entry}`
 }
 
 function pressEquals(state: CalculatorState): CalculatorState {
