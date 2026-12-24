@@ -144,6 +144,18 @@ watch(
   overflow-y: auto;
   overscroll-behavior: contain;
   font-size: 1.125rem;
+  animation: arm 0.5s;
+}
+
+/*
+ * The numbers appear where the formula of the calculator was, so the second tap of a double tap
+ * must not select another one.
+ */
+@keyframes arm {
+  0%,
+  99% {
+    pointer-events: none;
+  }
 }
 
 .chip,

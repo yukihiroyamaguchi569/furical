@@ -8,7 +8,7 @@ import { averageOf, type Note } from '../notes/notes'
 import NoteCard from './NoteCard.vue'
 import SelectionBar from './SelectionBar.vue'
 
-/** While `editing`, the calculator changes the only selected note, and no note can be touched. */
+/** While `editing`, the calculator changes the only selected note. While `blocked`, no note can be touched. */
 const { notes, total, selectedIds, selectedTotal } = defineProps<{
   notes: Note[]
   total: CalculationResult
@@ -16,6 +16,7 @@ const { notes, total, selectedIds, selectedTotal } = defineProps<{
   selectedIds: ReadonlySet<string>
   selectedTotal: CalculationResult
   editing: boolean
+  blocked: boolean
 }>()
 const emit = defineEmits<{
   toggle: [id: string]
@@ -94,12 +95,12 @@ async function removeSelected() {
         :name="name"
         :selected="selected"
         :editing="editing && selected"
-        :inert="editing || undefined"
+        :inert="blocked || undefined"
         @toggle="emit('toggle', id)"
       />
     </ul>
     <SelectionBar
-      v-if="selectedIds.size > 0 && !editing"
+      v-if="selectedIds.size > 0 && !blocked"
       :names="selectedNames"
       :total-text="selectedTotalText"
       @edit="emit('editSelected')"

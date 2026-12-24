@@ -29,7 +29,7 @@ afterEach(() => app.unmount())
 /** Presses the buttons that show these texts. A note can show the same text as a key. */
 async function press(...texts: string[]) {
   for (const text of texts) {
-    const button = [...root.querySelectorAll<HTMLButtonElement>('button:not(.note)')].find(
+    const button = [...root.querySelectorAll<HTMLButtonElement>('button:not(.note, .number)')].find(
       (b) => b.textContent?.trim() === text,
     )
     if (!button) throw new Error(`No button: ${text}`)

@@ -56,9 +56,16 @@ export function formatFormula(formula: Formula): string {
 }
 
 /** The formula continued with an operator that has no right number yet, such as `(12 + 3) ×`. */
-export function formatFormulaWithOperator(formula: Formula, operator: Operator): string {
-  const { first, steps } = mapNumbers(formula, formatNumber)
-  return joinParts({ first, steps: [...steps, { operator, operand: '' }] }).trimEnd()
+export function partsWithOperator(
+  { first, steps }: FormulaOf<string>,
+  operator: Operator,
+): FormulaPart[] {
+  // The missing number is the last part, after the text with the operator.
+  return formulaParts({ first, steps: [...steps, { operator, operand: '' }] })
+    .slice(0, -1)
+    .map((part, index, { length }) =>
+      index === length - 1 ? { ...part, text: part.text.trimEnd() } : part,
+    )
 }
 
 function joinParts(formula: FormulaOf<string>): string {

@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Operator } from './calculate'
 import { formatNumber } from './formatNumber'
-import {
-  formatFormula,
-  formatFormulaWithOperator,
-  formulaParts,
-  mapNumbers,
-  type Formula,
-} from './formula'
+import { formatFormula, partsWithOperator, formulaParts, mapNumbers, type Formula } from './formula'
 
 type Steps = [operator: Operator, operand: number][]
 
@@ -45,7 +39,7 @@ describe('formatFormula', () => {
   })
 })
 
-describe('formatFormulaWithOperator', () => {
+describe('partsWithOperator', () => {
   it.each<[expected: string, steps: Steps, operator: Operator]>([
     ['12 ×', [], 'multiply'],
     ['12 + 3 +', [['add', 3]], 'add'],
@@ -55,7 +49,9 @@ describe('formatFormulaWithOperator', () => {
     ['12 × 3 ÷', [['multiply', 3]], 'divide'],
     ['12 ÷ 3 +', [['divide', 3]], 'add'],
   ])('%s', (expected, steps, operator) => {
-    expect(formatFormulaWithOperator(formulaOf(12, steps), operator)).toBe(expected)
+    const texts = mapNumbers(formulaOf(12, steps), String)
+    const parts = partsWithOperator(texts, operator)
+    expect(parts.map(({ text }) => text).join('')).toBe(expected)
   })
 })
 
