@@ -42,7 +42,7 @@ watch(
   <div
     class="editor"
     role="group"
-    :aria-label="`「${note.name ?? formatNumber(note.value)}」を直しています`"
+    :aria-label="`「${note.name ?? formatNumber(note.value)}」を修正しています`"
   >
     <input
       ref="nameInput"
