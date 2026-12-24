@@ -70,3 +70,17 @@ export function calculate(left: number, operator: Operator, right: number): Calc
   const value = toNumber(operations[operator](toDecimal(left), toDecimal(right)))
   return Number.isFinite(value) ? { ok: true, value } : { ok: false, reason: 'not-finite' }
 }
+
+/**
+ * Divides by a whole number above 0 and rounds to 2 decimals, with halves away from 0. Rounds the
+ * exact quotient: one that was first cut to a number could fall on the wrong side of a half.
+ */
+export function divideToHundredths(value: number, count: number): number {
+  const { coefficient, exponent } = toDecimal(value)
+  const shift = exponent + 2
+  const top = coefficient * 10n ** BigInt(Math.max(shift, 0))
+  const bottom = BigInt(count) * 10n ** BigInt(Math.max(-shift, 0))
+  // BigInt division cuts toward 0, so first add half of the divisor away from 0.
+  const rounded = (2n * top + (top < 0n ? -bottom : bottom)) / (2n * bottom)
+  return toNumber({ coefficient: rounded, exponent: -2 })
+}

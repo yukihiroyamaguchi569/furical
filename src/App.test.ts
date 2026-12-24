@@ -216,6 +216,32 @@ describe('formulas on notes', () => {
   })
 })
 
+describe('the total and the average', () => {
+  const heading = () => root.querySelector('h2')?.textContent?.replace(/\s+/g, ' ').trim()
+
+  it('shows no average until there is a note', async () => {
+    expect(heading()).toBe('合計 0')
+    await press('0', '.', '1', '付箋に残す')
+    expect(heading()).toBe('合計 0.1 平均 0.1')
+    await press('0', '.', '2', '付箋に残す')
+    expect(heading()).toBe('合計 0.3 平均 0.15')
+  })
+
+  it('shows no average when there is no total', () => {
+    const notes = ['a', 'b'].map((id) => ({ id, value: Number.MAX_VALUE }))
+    fake = createFakeStorage({ 'furical:notes': JSON.stringify({ version: 1, notes }) })
+    reopen()
+    expect(heading()).toBe('合計 計算できません')
+  })
+
+  it('averages all notes, also while some are selected', async () => {
+    await press('1', '付箋に残す', '2', '付箋に残す', '2', '付箋に残す')
+    await tapNotes(0, 1)
+    expect(heading()).toBe('合計 5 平均 1.67')
+    expect(bar()).toBe('選んだ 2 枚 4')
+  })
+})
+
 describe('selecting notes', () => {
   beforeEach(async () => {
     await press('5', '00', '付箋に残す', '9', '8', '0', '付箋に残す', '3', '付箋に残す')
@@ -296,7 +322,9 @@ describe('deleting the selected notes', () => {
     document.body.append(root)
     await tapNotes(0, 2)
     await press('消す')
-    expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe('全部 980')
+    expect(document.activeElement?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      '合計 980 平均 980',
+    )
     root.remove()
   })
 

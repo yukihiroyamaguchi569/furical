@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculate, type Operator } from './calculate'
+import { calculate, divideToHundredths, type Operator } from './calculate'
 
 type Case = [left: number, operator: Operator, right: number, expected: number]
 
@@ -106,5 +106,41 @@ describe('results and inputs that are not finite', () => {
 
   it('accepts the largest number itself', () => {
     expect(calculate(Number.MAX_VALUE, 'add', 0)).toEqual({ ok: true, value: Number.MAX_VALUE })
+  })
+})
+
+describe('divideToHundredths', () => {
+  it.each<[value: number, count: number, expected: number]>([
+    [3904, 4, 976],
+    [4046, 3, 1348.67],
+    [1, 4, 0.25],
+    [0.3, 2, 0.15],
+    [5, 3, 1.67],
+    [4, 3, 1.33],
+    [980, 1, 980],
+    [0, 3, 0],
+    // Halves go away from 0, also where the binary number is a little below the half.
+    [0.125, 1, 0.13],
+    [1.005, 1, 1.01],
+    [2.01, 2, 1.01],
+    [0.01, 2, 0.01],
+    [0.0149, 3, 0],
+    [0.0151, 3, 0.01],
+    [-0.125, 1, -0.13],
+    [-1.005, 1, -1.01],
+    [-5, 3, -1.67],
+    [-4, 3, -1.33],
+    // Just below a half, but nearer to it than a number can tell.
+    [0.22499999999999998, 3, 0.07],
+    [999999999999, 3, 333333333333],
+    [1000000000000, 3, 333333333333.33],
+    [1e300, 4, 2.5e299],
+    [5e-324, 1, 0],
+  ])('%d ÷ %d → %d', (value, count, expected) => {
+    expect(divideToHundredths(value, count)).toBe(expected)
+  })
+
+  it.each([-0.004, -1e-200])('does not return -0 for %d', (value) => {
+    expect(divideToHundredths(value, 1)).toBe(0)
   })
 })
