@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import type { CalculatorKey } from '../calc/calculatorInput'
+import { isEditKey } from '../calc/formulaEdit'
 
 type KeyButton = { key: CalculatorKey; text: string; label?: string; look?: string }
 
+/** `editing` leaves only the keys that change a number. */
+defineProps<{ editing?: boolean }>()
 const emit = defineEmits<{ press: [key: CalculatorKey] }>()
 
 const buttons: KeyButton[] = [
@@ -37,6 +40,7 @@ const buttons: KeyButton[] = [
       type="button"
       :class="['key', look]"
       :aria-label="label"
+      :disabled="editing && !isEditKey(key)"
       @click="emit('press', key)"
     >
       {{ text }}
@@ -88,6 +92,12 @@ const buttons: KeyButton[] = [
 .key:active {
   transform: scale(0.95);
   filter: brightness(0.92);
+}
+
+.key:disabled {
+  opacity: 0.4;
+  transform: none;
+  filter: none;
 }
 
 .key:focus-visible {
