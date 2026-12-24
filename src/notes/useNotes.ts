@@ -1,6 +1,16 @@
 import { computed, ref } from 'vue'
 import type { Formula } from '../calc/formula'
-import { addNote, pickNotes, removeNotes, renameNote, sumNotes, toggleId, type Note } from './notes'
+import {
+  addNote,
+  pickNotes,
+  removeNotes,
+  renameNote,
+  replaceValue,
+  sumNotes,
+  toggleId,
+  withValue,
+  type Note,
+} from './notes'
 import { loadNotes, saveNotes, type GetStorage } from './notesStorage'
 
 /** The notes on the screen, saved after every change, and which are selected, never saved. */
@@ -16,8 +26,11 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
   }
 
   function keep(value: number, formula: Formula) {
-    const hasSteps = formula.steps.length > 0
-    change(addNote(notes.value, { id: createId(), value, ...(hasSteps && { formula }) }))
+    change(addNote(notes.value, withValue({ id: createId() }, value, formula)))
+  }
+
+  function replace(id: string, value: number, formula: Formula) {
+    change(replaceValue(notes.value, id, value, formula))
   }
 
   function rename(id: string, name: string) {
@@ -42,6 +55,7 @@ export function useNotes(getStorage: GetStorage, createId: () => string) {
     total: computed(() => sumNotes(notes.value)),
     saveFailed,
     keep,
+    replace,
     rename,
     selectedIds,
     selectedTotal: computed(() => sumNotes(pickNotes(notes.value, selectedIds.value))),

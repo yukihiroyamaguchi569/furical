@@ -11,6 +11,18 @@ export function addNote(notes: Note[], note: Note): Note[] {
   return [note, ...notes]
 }
 
+/** Gives a new or existing note this value. A formula without steps is left out. */
+export function withValue(note: Omit<Note, 'value'>, value: number, formula: Formula): Note {
+  const changed: Note = { ...note, value, formula }
+  if (formula.steps.length === 0) delete changed.formula
+  return changed
+}
+
+/** Replaces the value and the formula, and keeps the name and the place in the list. */
+export function replaceValue(notes: Note[], id: string, value: number, formula: Formula): Note[] {
+  return notes.map((note) => (note.id === id ? withValue(note, value, formula) : note))
+}
+
 /** The name as it is kept: without the spaces around it. */
 export function cleanName(typed: string): string {
   return typed.trim()

@@ -23,6 +23,9 @@ type Failure = { kind: 'failure'; reason: FailureReason; formula: Formula }
 
 export type CalculatorState = Entering | AwaitingRight | Result | Failure
 
+/** `value` is rounded as it is displayed, and `formula` is not. */
+export type ValueWithFormula = { ok: true; value: number; formula: Formula } | FailedCalculation
+
 const MAX_ENTRY_DIGITS = 12
 
 export const initialState: Entering = {
@@ -58,9 +61,7 @@ export function pressKey(state: CalculatorState, key: CalculatorKey): Calculator
  * What to keep on a sticky note: the value, rounded exactly as it is displayed, and the formula
  * that led to it, not rounded and without an operator that has no right number yet.
  */
-export function valueToKeep(
-  state: CalculatorState,
-): { ok: true; value: number; formula: Formula } | FailedCalculation {
+export function valueToKeep(state: CalculatorState): ValueWithFormula {
   if (state.kind === 'awaiting-right') {
     const { left, formula } = state.pending
     return { ok: true, value: roundForDisplay(left), formula }
@@ -125,14 +126,18 @@ function pressOperator(state: CalculatorState, operator: Operator): CalculatorSt
 }
 
 /** A number that no calculation led to. */
-function resultOf(value: number): Result {
+export function resultOf(value: number): Result {
   return { kind: 'result', value, formula: { first: value, steps: [] } }
+}
+
+export function entryValue(entry: string): number {
+  // Adding 0 turns -0 into 0.
+  return Number(entry) + 0
 }
 
 /** Finishes the number being typed and the calculation that waits for it. */
 function settle({ pending, entry }: Entering): Result | Failure {
-  // Adding 0 turns -0 into 0.
-  const right = Number(entry) + 0
+  const right = entryValue(entry)
   if (!pending) return resultOf(right)
 
   const { left, operator } = pending
