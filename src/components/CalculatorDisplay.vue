@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { displayText, formulaWidth, shownParts } from '../calc/calculatorDisplay'
 import { valueToKeep, type CalculatorState } from '../calc/calculatorInput'
+import { nearestIndex } from './nearest'
 
 const { state } = defineProps<{ state: CalculatorState }>()
 const emit = defineEmits<{ keep: []; edit: [index: number] }>()
@@ -10,19 +11,34 @@ const parts = computed(() => shownParts(state))
 const width = computed(() => formulaWidth(parts.value.map(({ text }) => text).join('')))
 const value = computed(() => (state.kind === 'failure' ? null : displayText(state)))
 const canKeep = computed(() => valueToKeep(state).ok)
+
+/** How far to the left of the formula a press still counts, in px. */
+const REACH = 16
+const formula = useTemplateRef('formula')
+
+/** The numbers are small, so a press anywhere on the line selects the nearest one. */
+function pressLine({ clientX }: MouseEvent) {
+  const numbers = [...(formula.value?.querySelectorAll('.number') ?? [])]
+  const index = nearestIndex(
+    clientX,
+    numbers.map((number) => number.getBoundingClientRect()),
+  )
+  const start = formula.value?.getBoundingClientRect().left ?? 0
+  if (clientX >= start - REACH) emit('edit', index)
+}
 </script>
 
 <template>
   <div class="display">
-    <p class="line formula" :style="{ '--width': width }">
-      <bdi dir="ltr"
+    <p class="line formula" :style="{ '--width': width }" @click="pressLine">
+      <bdi ref="formula" dir="ltr"
         ><template v-for="(part, place) in parts" :key="place"
           ><button
             v-if="part.kind === 'number'"
             type="button"
             class="number"
             :aria-label="`${part.text} を修正する`"
-            @click="emit('edit', part.index)"
+            @click.stop="emit('edit', part.index)"
           >
             {{ part.text }}</button
           ><template v-else>{{ part.text }}</template></template
@@ -122,17 +138,18 @@ const canKeep = computed(() => valueToKeep(state).ok)
   text-overflow: ellipsis;
   direction: rtl;
   height: 1.75rem;
-  /* Room for the buttons, over the lines around and without moving them. */
+  /* Room to press, over the lines around and without moving them. */
   margin: -0.5rem 0;
   padding: 0.5rem 0;
   line-height: 1.75rem;
   font-size: clamp(1rem, calc(100cqi / max(var(--width), 1)), 1.5rem);
   color: var(--ink-soft);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Looks like plain text. */
 .number {
-  position: relative;
   padding: 0;
   border: 0;
   font: inherit;
@@ -140,13 +157,6 @@ const canKeep = computed(() => valueToKeep(state).ok)
   background: transparent;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Reaches beyond the text, to be easy to press. A margin would move the ellipsis over the text. */
-.number::after {
-  position: absolute;
-  inset: -0.5rem -0.375rem;
-  content: '';
 }
 
 .number:focus-visible {
