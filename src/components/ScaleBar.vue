@@ -6,10 +6,9 @@ defineProps<{ name: string; labels: string[]; bounds: number[]; value: number | 
 
 /** The bands in words, for a screen reader. */
 function describe(labels: string[], bounds: number[]): string {
-  const ranges = labels.map((label, index) =>
-    index === 0 ? `${label} ${bounds[0]} 未満` : `${label} ${bounds[index - 1]} 以上`,
-  )
-  return ranges.join('、')
+  const from = ['', ...bounds.map((bound) => ` ${bound} 以上`)]
+  const to = [...bounds.map((bound) => ` ${bound} 未満`), '']
+  return labels.map((label, index) => `${label}${from[index]}${to[index]}`).join('、')
 }
 </script>
 

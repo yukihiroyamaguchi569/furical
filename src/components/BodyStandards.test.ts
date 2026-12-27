@@ -43,7 +43,7 @@ describe('the standards of the weight', () => {
     ])
     expect(texts('.bound')).toEqual(['18.5', '25', '30', '35', '40'])
     expect(texts('.spoken')).toEqual([
-      'BMI の区分: 低体重 18.5 未満、普通体重 18.5 以上、肥満1度 25 以上、肥満2度 30 以上、肥満3度 35 以上、肥満4度 40 以上',
+      'BMI の区分: 低体重 18.5 未満、普通体重 18.5 以上 25 未満、肥満1度 25 以上 30 未満、肥満2度 30 以上 35 未満、肥満3度 35 以上 40 未満、肥満4度 40 以上',
     ])
     expect(root.querySelector('.scale')?.getAttribute('aria-hidden')).toBe('true')
   })
