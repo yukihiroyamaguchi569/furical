@@ -31,7 +31,7 @@ describe('BodyResults', () => {
     expect(results()).toEqual(['BMI 普通体重20.0', '標準体重 88.0kg'])
     app.unmount()
     mount({ ...emptyBody, entries, sex: 'male' }, 'kidney')
-    expect(results()).toEqual(['eGFR 67.2mL/分/1.73㎡', 'Ccr 98.8mL/分'])
+    expect(results()).toEqual(['eGFR G267.2mL/分/1.73㎡', 'Ccr 98.8mL/分'])
   })
 
   it('shows a dash for each figure without its values, and no class', () => {

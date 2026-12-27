@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { bmiClasses, formatFigure, type BodyFigures } from '../body/bodyFigures'
+import type { BodyTopic } from '../body/bodyEntry'
+import { bmiClasses, formatFigure, gfrCategories, type BodyFigures } from '../body/bodyFigures'
 import ScaleBar from './ScaleBar.vue'
 
-const { figures } = defineProps<{ figures: BodyFigures }>()
+const { topic, figures } = defineProps<{ topic: BodyTopic; figures: BodyFigures }>()
 
-const labels = bmiClasses.map(({ name }) => name.replace(/[（）]/g, ''))
-const bounds = bmiClasses.map(({ below }) => below).filter(Number.isFinite)
+const boundsOf = (bands: { below: number }[]) =>
+  bands.map(({ below }) => below).filter(Number.isFinite)
+const scales = {
+  weight: {
+    name: 'BMI',
+    labels: bmiClasses.map(({ name }) => name.replace(/[（）]/g, '')),
+    bounds: boundsOf(bmiClasses),
+  },
+  kidney: {
+    name: 'eGFR',
+    labels: gfrCategories.map(({ code }) => code),
+    bounds: boundsOf(gfrCategories),
+  },
+}
+const scale = computed(() => scales[topic])
 
 const limits = computed(() => [
   { name: 'やせ', weight: formatFigure(figures.underweightBelow), side: 'kg 未満' },
@@ -16,13 +30,22 @@ const limits = computed(() => [
 
 <template>
   <div class="standards">
-    <p class="words">
+    <p v-if="topic === 'kidney'" class="words">
+      <span class="term"
+        >GFR 区分 <b>{{ figures.gfrCategory?.name ?? '—' }}</b></span
+      >
+    </p>
+    <p v-else class="words">
       <span v-for="{ name, weight, side } in limits" :key="name" class="term"
         >{{ name }} <b>{{ weight ?? '—' }}</b><template v-if="weight">{{ side }}</template></span
       >
     </p>
-    <ScaleBar :labels="labels" :bounds="bounds" :value="figures.bmi" />
-    <p class="spoken">BMI の境目 {{ bounds.join('、') }}</p>
+    <ScaleBar
+      :labels="scale.labels"
+      :bounds="scale.bounds"
+      :value="topic === 'weight' ? figures.bmi : figures.egfr"
+    />
+    <p class="spoken">{{ scale.name }} の境目 {{ scale.bounds.join('、') }}</p>
   </div>
 </template>
 
