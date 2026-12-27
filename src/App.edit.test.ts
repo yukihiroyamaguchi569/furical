@@ -154,7 +154,7 @@ describe('changing the numbers of a note', () => {
     const before = root.querySelector('.editor')?.textContent
     await press('+', '−', '×', '÷', '=')
     expect(root.querySelector('.editor')?.textContent).toBe(before)
-    expect(root.querySelectorAll('.keypad button:disabled')).toHaveLength(5)
+    expect(root.querySelectorAll('.page:not([inert]) .keypad button:disabled')).toHaveLength(5)
   })
 
   it('changes a plain number, which still has no formula', async () => {
@@ -354,7 +354,7 @@ describe('changing the numbers of the calculation on the screen', () => {
     expect(textOf('.chip[aria-pressed=true]')).toBe('3')
     expect(document.activeElement).toBe(root.querySelectorAll('.chip')[1])
     expect(output()).toBe('7,500')
-    expect(root.querySelectorAll('.keypad button:disabled')).toHaveLength(5)
+    expect(root.querySelectorAll('.page:not([inert]) .keypad button:disabled')).toHaveLength(5)
   })
 
   it('goes on with the number being typed after 決定', async () => {
