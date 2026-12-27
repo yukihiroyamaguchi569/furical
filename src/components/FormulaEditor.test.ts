@@ -140,18 +140,18 @@ describe('FormulaEditor', () => {
 
 describe('CalculatorKeypad', () => {
   it.each([
-    [false, []],
-    [true, ['÷', '×', '−', '+', '=']],
-  ])('while editing is %s, disables %j', (editing, disabled) => {
-    mount(() => h(CalculatorKeypad, { editing }))
+    ['calculate', []],
+    ['edit', ['÷', '×', '−', '+', '=']],
+  ] as const)('in the mode %s, disables %j', (mode, disabled) => {
+    mount(() => h(CalculatorKeypad, { mode }))
     expect(texts('button:disabled')).toEqual(disabled)
   })
 
   it.each([
-    [false, 'すべて消す'],
-    [true, '選んだ数を 0 にする'],
-  ])('while editing is %s, names C %s', (editing, label) => {
-    mount(() => h(CalculatorKeypad, { editing }))
+    ['calculate', 'すべて消す'],
+    ['edit', '選んだ数を 0 にする'],
+  ] as const)('in the mode %s, names C %s', (mode, label) => {
+    mount(() => h(CalculatorKeypad, { mode }))
     expect(root.querySelector('.key')?.getAttribute('aria-label')).toBe(label)
   })
 })

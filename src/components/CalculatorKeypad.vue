@@ -4,12 +4,14 @@ import { isEditKey } from '../calc/formulaEdit'
 
 type KeyButton = { key: CalculatorKey; text: string; label?: string; look?: string }
 
-/** `editing` leaves only the keys that change a number. */
-defineProps<{ editing?: boolean }>()
+/** `edit` leaves only the keys that change a number. */
+type KeypadMode = 'calculate' | 'edit'
+
+defineProps<{ mode: KeypadMode }>()
 const emit = defineEmits<{ press: [key: CalculatorKey] }>()
 
 const buttons: KeyButton[] = [
-  { key: 'clear', text: 'C', label: 'すべて消す', look: 'edit' },
+  { key: 'clear', text: 'C', look: 'edit' },
   { key: 'backspace', text: '⌫', label: '1文字消す', look: 'edit' },
   { key: 'toggleSign', text: '±', label: 'プラスとマイナスを切り替える', look: 'edit' },
   { key: 'divide', text: '÷', label: '割る', look: 'operator' },
@@ -30,6 +32,10 @@ const buttons: KeyButton[] = [
   { key: 'decimalPoint', text: '.', label: '小数点', look: 'point' },
   { key: 'equals', text: '=', label: '計算する', look: 'equals' },
 ]
+const clearLabels = {
+  calculate: 'すべて消す',
+  edit: '選んだ数を 0 にする',
+} satisfies Record<KeypadMode, string>
 </script>
 
 <template>
@@ -39,8 +45,8 @@ const buttons: KeyButton[] = [
       :key="key"
       type="button"
       :class="['key', look]"
-      :aria-label="editing && key === 'clear' ? '選んだ数を 0 にする' : label"
-      :disabled="editing && !isEditKey(key)"
+      :aria-label="key === 'clear' ? clearLabels[mode] : label"
+      :disabled="mode === 'edit' && !isEditKey(key)"
       @click="emit('press', key)"
     >
       {{ text }}
