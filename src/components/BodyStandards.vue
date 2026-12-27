@@ -21,14 +21,12 @@ const limits = computed(() => [
         >{{ name }} <b>{{ weight ?? '—' }}</b><template v-if="weight">{{ side }}</template></span
       >
     </p>
-    <ScaleBar :labels="labels" :bounds="bounds" :value="figures.bmi" />
-    <p class="spoken">BMI の境目 {{ bounds.join('、') }}</p>
+    <ScaleBar name="BMI" :labels="labels" :bounds="bounds" :value="figures.bmi" />
   </div>
 </template>
 
 <style scoped>
 .standards {
-  position: relative;
   padding: 0.75rem 0.875rem 0.5rem;
   border-radius: 0.75rem;
   background: var(--panel);
@@ -49,17 +47,6 @@ const limits = computed(() => [
   font-size: 1rem;
   font-weight: 600;
   color: var(--ink);
-}
-
-/* The bounds under the picture, for a screen reader. */
-.spoken {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (max-height: 700px) {

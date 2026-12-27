@@ -30,7 +30,7 @@ describe('the standards of the weight', () => {
     expect(markAt()).toBe('50%')
   })
 
-  it('has every band and bound, and tells the bounds in words', () => {
+  it('has every band and bound, and tells them in words', () => {
     mount({})
     expect(texts('.band')).toEqual([
       '低体重',
@@ -41,7 +41,9 @@ describe('the standards of the weight', () => {
       '肥満4度',
     ])
     expect(texts('.bound')).toEqual(['18.5', '25', '30', '35', '40'])
-    expect(texts('.spoken')).toEqual(['BMI の境目 18.5、25、30、35、40'])
+    expect(texts('.spoken')).toEqual([
+      'BMI の区分: 低体重 18.5 未満、普通体重 18.5 以上、肥満1度 25 以上、肥満2度 30 以上、肥満3度 35 以上、肥満4度 40 以上',
+    ])
     expect(root.querySelector('.scale')?.getAttribute('aria-hidden')).toBe('true')
   })
 
