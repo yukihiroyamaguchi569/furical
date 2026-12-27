@@ -2,13 +2,9 @@
 import { computed } from 'vue'
 import { version } from '../../package.json'
 import { bodyValues, isBodyEmpty, type BodyState, type BodyTopic } from '../body/bodyEntry'
-import { bodyFigures } from '../body/bodyFigures'
+import { bodyFigures, formatFigure } from '../body/bodyFigures'
 import { formulaWidth } from '../calc/calculatorDisplay'
-
-const oneDecimal = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-})
+import BodyStandards from './BodyStandards.vue'
 
 const { topic, state } = defineProps<{ topic: BodyTopic; state: BodyState }>()
 const emit = defineEmits<{ clear: [] }>()
@@ -28,7 +24,7 @@ const results = computed(() => {
   }
   return shown[topic].map(({ value, ...result }) => ({
     ...result,
-    text: value === null ? null : oneDecimal.format(value),
+    text: formatFigure(value),
   }))
 })
 </script>
@@ -42,19 +38,22 @@ const results = computed(() => {
       <h1 class="title">ふりかる</h1>
       <span class="version">{{ version }}</span>
     </header>
-    <dl class="results">
-      <div v-for="{ name, text, unit, band } in results" :key="name" class="result">
-        <dt class="name">
-          {{ name }}
-          <span v-if="band" class="band">{{ band }}</span>
-        </dt>
-        <dd v-if="text === null" class="figure none">—</dd>
-        <dd v-else class="figure">
-          <span class="value" :style="{ '--width': formulaWidth(text) }">{{ text }}</span>
-          <span class="unit">{{ unit }}</span>
-        </dd>
-      </div>
-    </dl>
+    <div class="contents">
+      <dl class="results">
+        <div v-for="{ name, text, unit, band } in results" :key="name" class="result">
+          <dt class="name">
+            {{ name }}
+            <span v-if="band" class="band">{{ band }}</span>
+          </dt>
+          <dd v-if="text === null" class="figure none">—</dd>
+          <dd v-else class="figure">
+            <span class="value" :style="{ '--width': formulaWidth(text) }">{{ text }}</span>
+            <span class="unit">{{ unit }}</span>
+          </dd>
+        </div>
+      </dl>
+      <BodyStandards v-if="topic === 'weight'" :figures="figures" />
+    </div>
   </section>
 </template>
 
@@ -111,16 +110,23 @@ const results = computed(() => {
   outline: 0.125rem solid var(--accent);
 }
 
+.contents {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 0;
+  padding: 0.25rem 0.75rem 0.75rem;
+}
+
 .results {
   display: grid;
-  flex: 1;
+  flex: 0 1 6.5rem;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 6.5rem);
-  align-content: center;
   gap: 0.5rem;
   min-height: 0;
   margin: 0;
-  padding: 0.25rem 0.75rem 0.75rem;
 }
 
 .result {
@@ -198,9 +204,14 @@ const results = computed(() => {
     padding-bottom: 0.25rem;
   }
 
+  .contents {
+    gap: 0.25rem;
+    padding: 0 0.75rem 0.125rem;
+  }
+
   .results {
+    flex-basis: 3.5rem;
     gap: 0.375rem;
-    padding: 0.125rem 0.75rem 0.5rem;
   }
 
   .result {

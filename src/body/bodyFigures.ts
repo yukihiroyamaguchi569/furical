@@ -33,7 +33,7 @@ const STANDARD_BMI = 22
 const UNDERWEIGHT_BELOW = 18.5
 const OBESE_FROM = 25
 
-const bmiClasses = [
+export const bmiClasses = [
   { below: UNDERWEIGHT_BELOW, name: '低体重' },
   { below: OBESE_FROM, name: '普通体重' },
   { below: 30, name: '肥満（1度）' },
@@ -91,4 +91,13 @@ function figure(value: number): number | null {
 /** `value` is rounded, so the band always agrees with the number on the screen. */
 function bandOf<Band extends { below: number }>(bands: Band[], value: number): Band | null {
   return bands.find(({ below }) => value < below) ?? null
+}
+
+const oneDecimal = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+})
+
+export function formatFigure(value: number | null): string | null {
+  return value === null ? null : oneDecimal.format(value)
 }
