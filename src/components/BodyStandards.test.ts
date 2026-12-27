@@ -77,7 +77,7 @@ describe('the categories of the GFR', () => {
     expect(texts('.band')).toEqual(['G5', 'G4', 'G3b', 'G3a', 'G2', 'G1'])
     expect(texts('.bound')).toEqual(['15', '30', '45', '60', '90'])
     expect(texts('.spoken')).toEqual([
-      'eGFR の区分: G5 15 未満、G4 15 以上、G3b 30 以上、G3a 45 以上、G2 60 以上、G1 90 以上',
+      'eGFR の区分: G5 15 未満、G4 15 以上 30 未満、G3b 30 以上 45 未満、G3a 45 以上 60 未満、G2 60 以上 90 未満、G1 90 以上',
     ])
     expect(texts('.term')).toEqual(['GFR 区分 —'])
     expect(texts('.mark, .current')).toEqual([])
