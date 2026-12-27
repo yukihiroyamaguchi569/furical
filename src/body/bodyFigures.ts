@@ -43,7 +43,7 @@ export const bmiClasses = [
 ]
 
 /** By table 2 of the CKD guide 2012 of the Japanese Society of Nephrology. */
-const gfrCategories: GfrCategory[] = [
+export const gfrCategories: GfrCategory[] = [
   { below: 15, code: 'G5', name: '末期腎不全' },
   { below: 30, code: 'G4', name: '高度低下' },
   { below: 45, code: 'G3b', name: '中等度〜高度低下' },

@@ -11,14 +11,14 @@ const emit = defineEmits<{ clear: [] }>()
 
 const figures = computed(() => bodyFigures(bodyValues(state)))
 const results = computed(() => {
-  const { bmi, bmiClass, standardWeight, egfr, ccr } = figures.value
+  const { bmi, bmiClass, standardWeight, egfr, gfrCategory, ccr } = figures.value
   const shown = {
     weight: [
       { name: 'BMI', value: bmi, unit: '', band: bmiClass },
       { name: '標準体重', value: standardWeight, unit: 'kg', band: null },
     ],
     kidney: [
-      { name: 'eGFR', value: egfr, unit: 'mL/分/1.73㎡', band: null },
+      { name: 'eGFR', value: egfr, unit: 'mL/分/1.73㎡', band: gfrCategory?.code },
       { name: 'Ccr', value: ccr, unit: 'mL/分', band: null },
     ],
   }
@@ -52,7 +52,7 @@ const results = computed(() => {
           </dd>
         </div>
       </dl>
-      <BodyStandards v-if="topic === 'weight'" :figures="figures" />
+      <BodyStandards :topic="topic" :figures="figures" />
     </div>
   </section>
 </template>
