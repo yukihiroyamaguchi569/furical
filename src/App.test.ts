@@ -112,12 +112,14 @@ describe('calculator screen', () => {
   })
 
   it('lays the keys out in the decided order', () => {
-    const texts = [...root.querySelectorAll('.keypad button')].map((b) => b.textContent?.trim())
+    const texts = [...root.querySelectorAll('.page:not([inert]) .keypad button')].map((b) =>
+      b.textContent?.trim(),
+    )
     expect(texts.join(' ')).toBe('C ⌫ ± ÷ 7 8 9 × 4 5 6 − 1 2 3 + 0 00 . =')
   })
 
   it('names every symbol key in Japanese', () => {
-    const symbols = [...root.querySelectorAll('.keypad button')].filter(
+    const symbols = [...root.querySelectorAll('.page:not([inert]) .keypad button')].filter(
       (b) => !/^\d+$/.test(b.textContent?.trim() ?? ''),
     )
     expect(symbols).toHaveLength(9)

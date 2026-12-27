@@ -1,19 +1,59 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+import BodyPage from './BodyPage.vue'
 import CalculatorPage from './CalculatorPage.vue'
+import PageSwitch, { type Page } from './components/PageSwitch.vue'
+import { swipeDirection, type Point } from './components/swipe'
 import type { GetStorage } from './notes/notesStorage'
 
 defineProps<{ getStorage: GetStorage; createId: () => string }>()
 
+const page = ref<Page>('calculator')
+let swipeStart: Point | null = null
+
+/** A second finger is a fast typist or a pinch. In a text box, a finger moves the cursor. */
+function startSwipe({ touches, target }: TouchEvent) {
+  const [finger] = touches
+  const isSwipe = finger && touches.length === 1 && !(target instanceof HTMLInputElement)
+  swipeStart = isSwipe ? { x: finger.clientX, y: finger.clientY } : null
+}
+
+function endSwipe(event: TouchEvent) {
+  const [finger] = event.changedTouches
+  if (!swipeStart || !finger) return
+  const direction = swipeDirection(swipeStart, { x: finger.clientX, y: finger.clientY })
+  swipeStart = null
+  if (!direction) return
+  // Without this, the key or note where the swipe started could be pressed.
+  if (event.cancelable) event.preventDefault()
+  finishTyping(event)
+  page.value = direction === 'left' ? 'body' : 'calculator'
+}
+
 /** iOS keeps the keyboard open when something other than a control is tapped. */
-function finishTyping(event: MouseEvent) {
+function finishTyping(event: Event) {
   const typing = document.activeElement
   if (typing instanceof HTMLInputElement && typing !== event.target) typing.blur()
 }
 </script>
 
 <template>
-  <main class="screen" @click="finishTyping">
-    <CalculatorPage :get-storage="getStorage" :create-id="createId" />
+  <main
+    class="screen"
+    @click="finishTyping"
+    @touchstart.passive="startSwipe"
+    @touchend="endSwipe"
+    @touchcancel="swipeStart = null"
+  >
+    <PageSwitch :page="page" @show="page = $event" />
+    <div class="pages" :class="{ body: page === 'body' }">
+      <CalculatorPage
+        :get-storage="getStorage"
+        :create-id="createId"
+        :inert="page !== 'calculator'"
+      />
+      <BodyPage :inert="page !== 'body'" />
+    </div>
   </main>
 </template>
 
@@ -43,17 +83,42 @@ body {
   max-width: 30rem;
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
-  touch-action: manipulation;
+  position: relative;
+  /* Not even a focus may scroll the other page into view. Safari before 16 only knows hidden. */
+  overflow: hidden;
+  overflow: clip;
+  /* Leaves the sideways moves to the swipe. */
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 
+.pages {
+  /* As wide as the shadow of the calculator, which must not reach the other page. */
+  --between: 2rem;
+  display: flex;
+  gap: var(--between);
+  height: 100%;
+  transition: transform 0.25s;
+}
+
+.pages.body {
+  transform: translateX(calc(-100% - var(--between)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pages {
+    transition: none;
+  }
+}
+
 /* Only the notes in the first row scroll; the calculator keeps to the bottom. */
 .page {
   display: grid;
+  flex: none;
   grid-template-rows: minmax(0, 1fr) auto;
-  height: 100%;
+  width: 100%;
 }
 
 .calculator {

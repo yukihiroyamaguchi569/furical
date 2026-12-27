@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import { version } from '../../package.json'
 import type { CalculationResult } from '../calc/calculate'
 import { formatNumber } from '../calc/formatNumber'
 import { formatFormula } from '../calc/formula'
@@ -70,8 +69,6 @@ async function removeSelected() {
 <template>
   <section class="board" aria-label="付箋">
     <header class="header">
-      <h1 class="title">ふりかる</h1>
-      <span class="version">{{ version }}</span>
       <h2 ref="totalHeading" class="total" tabindex="-1">
         <span class="figure">
           合計 <span class="sum" :style="{ '--chars': totalText.length }">{{ totalText }}</span>
@@ -124,19 +121,6 @@ async function removeSelected() {
   padding: 0.75rem 1rem 0.5rem;
 }
 
-.title {
-  margin: 0;
-  font-size: 1rem;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-}
-
-.version {
-  margin-left: -0.625rem;
-  font-size: 0.6875rem;
-  color: var(--ink-soft);
-}
-
 /* The average goes below the total when both do not fit on one line. */
 .total {
   display: flex;
@@ -145,7 +129,8 @@ async function removeSelected() {
   align-items: baseline;
   justify-content: flex-end;
   column-gap: 0.75rem;
-  margin: 0;
+  /* The switch between the pages lies here. */
+  margin: 0 0 0 7.25rem;
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -170,14 +155,14 @@ async function removeSelected() {
 }
 
 /* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. The rest of the header
-   takes 9.5rem. */
+   takes 9.75rem. */
 .mean {
-  font-size: min(1rem, calc((100cqi - 9.5rem) / (var(--chars) * 0.65)));
+  font-size: min(1rem, calc((100cqi - 9.75rem) / (var(--chars) * 0.65)));
   white-space: nowrap;
 }
 
 .sum {
-  font-size: min(1.5rem, calc((100cqi - 9.5rem) / (var(--chars) * 0.65)));
+  font-size: min(1.5rem, calc((100cqi - 9.75rem) / (var(--chars) * 0.65)));
   white-space: nowrap;
 }
 
