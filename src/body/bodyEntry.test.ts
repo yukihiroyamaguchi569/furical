@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { CalculatorKey } from '../calc/calculatorInput'
-import { bodyValues, emptyBody, isBodyEmpty, pressBodyKey, type BodyState } from './bodyEntry'
+import {
+  bodyValues,
+  emptyBody,
+  isBodyEmpty,
+  pressBodyKey,
+  type BodyState,
+  type BodyTopic,
+} from './bodyEntry'
 
-const press = (state: BodyState, ...keys: CalculatorKey[]) => keys.reduce(pressBodyKey, state)
+const pressOn = (topic: BodyTopic, state: BodyState, ...keys: CalculatorKey[]) =>
+  keys.reduce((before, key) => pressBodyKey(before, topic, key), state)
+const press = (state: BodyState, ...keys: CalculatorKey[]) => pressOn('weight', state, ...keys)
 
 describe('pressBodyKey', () => {
   it.each<[CalculatorKey[], string]>([
@@ -30,21 +39,28 @@ describe('pressBodyKey', () => {
     })
   })
 
-  it('goes to the next box and from the last one to the first, and clears only one', () => {
-    let state = press(emptyBody, '1', 'equals')
-    expect(state.selected).toBe('weight')
-    state = press(state, '2', 'equals')
-    expect(state.selected).toBe('age')
-    state = press(state, '3', 'equals')
-    expect(state.selected).toBe('creatinine')
-    state = press(state, '4', 'equals')
-    expect(state.selected).toBe('height')
-    expect(press(state, 'clear').entries).toEqual({
-      height: '',
-      weight: '2',
-      age: '3',
-      creatinine: '4',
-    })
+  it.each<[BodyTopic, string[]]>([
+    ['weight', ['height', 'weight', 'height']],
+    ['kidney', ['age', 'weight', 'creatinine', 'age']],
+  ])(
+    'goes through the boxes of the page %s, and from the last one to the first',
+    (topic, order) => {
+      let state = emptyBody
+      const visited = order.map(() => {
+        const box = state.selected[topic]
+        state = pressOn(topic, state, 'equals')
+        return box
+      })
+      expect(visited).toEqual(order)
+    },
+  )
+
+  it('shares the weight, but not the selected box', () => {
+    const onWeight = press(emptyBody, '1', 'equals', '6', '5')
+    const onKidney = pressOn('kidney', onWeight, '4', 'equals', 'clear', '7')
+    expect(onKidney.entries).toEqual({ height: '1', weight: '7', age: '4', creatinine: '' })
+    expect(onKidney.selected).toEqual({ weight: 'weight', kidney: 'weight' })
+    expect(pressOn('kidney', onKidney, 'equals').selected.weight).toBe('weight')
   })
 })
 

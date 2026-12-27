@@ -14,7 +14,7 @@ export type BodyValues = {
 /** Rounded to one decimal, as they are displayed. `null` is a figure that cannot be told. */
 export type BodyFigures = {
   bmi: number | null
-  /** The class of the BMI by the Japan Society for the Study of Obesity. For adults only. */
+  /** The class of the BMI by the Japan Society for the Study of Obesity. */
   bmiClass: string | null
   standardWeight: number | null
   /** In kg. A lighter body is 低体重. */
@@ -53,14 +53,13 @@ const gfrCategories: GfrCategory[] = [
 ]
 
 export function bodyFigures(values: BodyValues): BodyFigures {
-  const { height, weight, age } = values
+  const { height, weight } = values
   const squareMeters = height === null ? null : (height / 100) ** 2
   const bmi = squareMeters === null || weight === null ? null : figure(weight / squareMeters)
   const weightAt = (level: number) => (squareMeters === null ? null : figure(squareMeters * level))
-  const isChild = age !== null && age < ADULT_AGE
   return {
     bmi,
-    bmiClass: bmi === null || isChild ? null : (bandOf(bmiClasses, bmi)?.name ?? null),
+    bmiClass: bmi === null ? null : (bandOf(bmiClasses, bmi)?.name ?? null),
     standardWeight: weightAt(STANDARD_BMI),
     underweightBelow: weightAt(UNDERWEIGHT_BELOW),
     obeseFrom: weightAt(OBESE_FROM),

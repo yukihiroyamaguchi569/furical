@@ -1,27 +1,32 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { version } from '../../package.json'
-import { bodyValues, isBodyEmpty, type BodyState } from '../body/bodyEntry'
+import { bodyValues, isBodyEmpty, type BodyState, type BodyTopic } from '../body/bodyEntry'
 import { bodyFigures } from '../body/bodyFigures'
 import { formulaWidth } from '../calc/calculatorDisplay'
-
-const { state } = defineProps<{ state: BodyState }>()
-const emit = defineEmits<{ clear: [] }>()
 
 const oneDecimal = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 })
 
+const { topic, state } = defineProps<{ topic: BodyTopic; state: BodyState }>()
+const emit = defineEmits<{ clear: [] }>()
+
 const figures = computed(() => bodyFigures(bodyValues(state)))
 const results = computed(() => {
-  const { bmi, standardWeight, egfr, ccr } = figures.value
-  return [
-    { name: 'BMI', value: bmi, unit: '' },
-    { name: '標準体重', value: standardWeight, unit: 'kg' },
-    { name: 'eGFR', value: egfr, unit: 'mL/分/1.73㎡' },
-    { name: 'Ccr', value: ccr, unit: 'mL/分' },
-  ].map(({ value, ...result }) => ({
+  const { bmi, bmiClass, standardWeight, egfr, ccr } = figures.value
+  const shown = {
+    weight: [
+      { name: 'BMI', value: bmi, unit: '', band: bmiClass },
+      { name: '標準体重', value: standardWeight, unit: 'kg', band: null },
+    ],
+    kidney: [
+      { name: 'eGFR', value: egfr, unit: 'mL/分/1.73㎡', band: null },
+      { name: 'Ccr', value: ccr, unit: 'mL/分', band: null },
+    ],
+  }
+  return shown[topic].map(({ value, ...result }) => ({
     ...result,
     text: value === null ? null : oneDecimal.format(value),
   }))
@@ -38,12 +43,10 @@ const results = computed(() => {
       <span class="version">{{ version }}</span>
     </header>
     <dl class="results">
-      <div v-for="{ name, text, unit } in results" :key="name" class="result">
+      <div v-for="{ name, text, unit, band } in results" :key="name" class="result">
         <dt class="name">
           {{ name }}
-          <span v-if="name === 'BMI' && figures.bmiClass" class="class">{{
-            figures.bmiClass
-          }}</span>
+          <span v-if="band" class="band">{{ band }}</span>
         </dt>
         <dd v-if="text === null" class="figure none">—</dd>
         <dd v-else class="figure">
@@ -143,7 +146,7 @@ const results = computed(() => {
   color: var(--ink-soft);
 }
 
-.class {
+.band {
   padding: 0 0.5rem;
   border-radius: 1rem;
   font-size: 0.75rem;
@@ -178,6 +181,17 @@ const results = computed(() => {
   color: var(--ink-soft);
 }
 
+@media (max-width: 374px) {
+  .header {
+    gap: 0.25rem;
+  }
+
+  .clear {
+    margin-right: 0;
+    padding: 0 0.25rem;
+  }
+}
+
 /* On a low screen, the name goes beside the figure. */
 @media (max-height: 700px) {
   .header {
@@ -205,7 +219,7 @@ const results = computed(() => {
     line-height: 1.2;
   }
 
-  .class {
+  .band {
     padding: 0;
     font-size: 0.6875rem;
     line-height: 1.2;

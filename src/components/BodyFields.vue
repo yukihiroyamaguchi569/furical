@@ -1,26 +1,43 @@
 <script setup lang="ts">
-import type { BodyField, BodyState } from '../body/bodyEntry'
+import { topicFields, type BodyField, type BodyState, type BodyTopic } from '../body/bodyEntry'
 import type { Sex } from '../body/bodyFigures'
 
-defineProps<{ state: BodyState }>()
+defineProps<{ topic: BodyTopic; state: BodyState }>()
 const emit = defineEmits<{ select: [field: BodyField]; chooseSex: [sex: Sex] }>()
 
-const numbers: { field: BodyField; name: string; unit: string }[] = [
-  { field: 'height', name: '身長', unit: 'cm' },
-  { field: 'weight', name: '体重', unit: 'kg' },
-  { field: 'age', name: '年齢', unit: '歳' },
-  { field: 'creatinine', name: 'クレアチニン', unit: 'mg/dL' },
-]
+const texts: Record<BodyField, { name: string; unit: string }> = {
+  height: { name: '身長', unit: 'cm' },
+  weight: { name: '体重', unit: 'kg' },
+  age: { name: '年齢', unit: '歳' },
+  creatinine: { name: 'クレアチニン', unit: 'mg/dL' },
+}
 const sexes: { sex: Sex; name: string }[] = [
   { sex: 'male', name: '男' },
   { sex: 'female', name: '女' },
 ]
+
+function labelOf({ entries }: BodyState, field: BodyField): string {
+  const { name, unit } = texts[field]
+  return `${name} ${entries[field] ? entries[field] + unit : '未入力'}`
+}
 </script>
 
 <template>
   <div class="fields">
-    <template v-for="{ field, name, unit } in numbers" :key="field">
-      <div v-if="field === 'creatinine'" class="field sex" role="group" aria-label="性別">
+    <template v-for="field in topicFields[topic]" :key="field">
+      <div :class="field">
+        <span class="name" aria-hidden="true">{{ texts[field].name }}</span>
+        <button
+          type="button"
+          class="box entry"
+          :aria-pressed="state.selected[topic] === field"
+          :aria-label="labelOf(state, field)"
+          @click="emit('select', field)"
+        >
+          {{ state.entries[field] }} <small class="unit">{{ texts[field].unit }}</small>
+        </button>
+      </div>
+      <div v-if="field === 'age'" class="sex" role="group" aria-label="性別">
         <span class="name" aria-hidden="true">性別</span>
         <div class="box choices">
           <button
@@ -35,18 +52,6 @@ const sexes: { sex: Sex; name: string }[] = [
           </button>
         </div>
       </div>
-      <div :class="['field', field]">
-        <span class="name" aria-hidden="true">{{ name }}</span>
-        <button
-          type="button"
-          class="box entry"
-          :aria-pressed="state.selected === field"
-          :aria-label="`${name} ${state.entries[field] ? state.entries[field] + unit : '未入力'}`"
-          @click="emit('select', field)"
-        >
-          {{ state.entries[field] }} <small class="unit">{{ unit }}</small>
-        </button>
-      </div>
     </template>
   </div>
 </template>
@@ -54,19 +59,10 @@ const sexes: { sex: Sex; name: string }[] = [
 <style scoped>
 .fields {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin-bottom: 0.75rem;
   font-variant-numeric: tabular-nums;
-}
-
-.field {
-  grid-column: span 2;
-}
-
-.sex,
-.creatinine {
-  grid-column: span 3;
 }
 
 .name {

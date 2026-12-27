@@ -84,8 +84,8 @@ describe('bodyFigures', () => {
     expect(figures.filter(([, value]) => value !== null).map(([name]) => name)).toEqual(told)
   })
 
-  it('has no class and no kidney figures below 18', () => {
-    const child = { bmi: 22.5, bmiClass: null, egfr: null, gfrCategory: null, ccr: null }
+  it('has no kidney figures below 18, but the class of the BMI', () => {
+    const child = { bmi: 22.5, bmiClass: '普通体重', egfr: null, gfrCategory: null, ccr: null }
     expect(bodyFigures({ ...man, age: 17 })).toMatchObject(child)
     expect(bodyFigures({ ...man, age: 17.9 })).toMatchObject(child)
     expect(bodyFigures({ ...man, age: 0 })).toMatchObject(child)

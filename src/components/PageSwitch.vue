@@ -1,21 +1,22 @@
 <script lang="ts">
-export type Page = 'calculator' | 'body'
+/** In the order of the swipe. */
+export const pages = [
+  { page: 'calculator', name: '電卓' },
+  { page: 'weight', name: '体重' },
+  { page: 'kidney', name: '腎機能' },
+] as const
+export type Page = (typeof pages)[number]['page']
 </script>
 
 <script setup lang="ts">
 defineProps<{ page: Page }>()
 const emit = defineEmits<{ show: [page: Page] }>()
-
-const choices: { page: Page; name: string }[] = [
-  { page: 'calculator', name: '電卓' },
-  { page: 'body', name: 'からだ' },
-]
 </script>
 
 <template>
   <div class="switch" role="group" aria-label="画面の切り替え">
     <button
-      v-for="choice in choices"
+      v-for="choice in pages"
       :key="choice.page"
       type="button"
       class="choice"
@@ -28,17 +29,19 @@ const choices: { page: Page; name: string }[] = [
 </template>
 
 <style scoped>
-/* Lies over the header of both pages, so it stays while they move. */
+/* Lies over the header of every page, so it stays while they move. */
 .switch {
   position: absolute;
   z-index: 1;
   top: calc(env(safe-area-inset-top) + 0.28125rem);
   left: 1rem;
   display: flex;
+  width: var(--switch-width);
 }
 
 /* Taller than it looks, to be easy to press. */
 .choice {
+  flex: auto;
   height: 2.75rem;
   padding: 0;
   border: 0;
@@ -55,18 +58,18 @@ const choices: { page: Page; name: string }[] = [
 
 .name {
   display: block;
-  padding: 0 0.625rem;
-  border: 0.125rem solid var(--accent-soft);
+  border: solid var(--accent-soft);
+  border-width: 0.125rem 0;
   background: var(--accent-soft);
 }
 
 .choice:first-child .name {
-  border-right: 0;
+  border-left-width: 0.125rem;
   border-radius: 0.625rem 0 0 0.625rem;
 }
 
 .choice:last-child .name {
-  border-left: 0;
+  border-right-width: 0.125rem;
   border-radius: 0 0.625rem 0.625rem 0;
 }
 

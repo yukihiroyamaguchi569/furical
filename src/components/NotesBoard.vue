@@ -130,7 +130,7 @@ async function removeSelected() {
   justify-content: flex-end;
   column-gap: 0.75rem;
   /* The switch between the pages lies here. */
-  margin: 0 0 0 7.25rem;
+  margin: 0 0 0 calc(var(--switch-width) + 0.75rem);
   font-size: 0.875rem;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -154,15 +154,15 @@ async function removeSelected() {
   color: var(--ink-soft);
 }
 
-/* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. The rest of the header
-   takes 9.75rem. */
+/* As in the calculator, a digit is at most 0.65em wide and a long number shrinks to fit. Beside the
+   switch, the rest of the header takes 3.25rem. */
 .mean {
-  font-size: min(1rem, calc((100cqi - 9.75rem) / (var(--chars) * 0.65)));
+  font-size: min(1rem, calc((100cqi - var(--switch-width) - 3.25rem) / (var(--chars) * 0.65)));
   white-space: nowrap;
 }
 
 .sum {
-  font-size: min(1.5rem, calc((100cqi - 9.75rem) / (var(--chars) * 0.65)));
+  font-size: min(1.5rem, calc((100cqi - var(--switch-width) - 3.25rem) / (var(--chars) * 0.65)));
   white-space: nowrap;
 }
 
