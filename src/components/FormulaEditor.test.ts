@@ -142,6 +142,7 @@ describe('CalculatorKeypad', () => {
   it.each([
     ['calculate', []],
     ['edit', ['÷', '×', '−', '+', '=']],
+    ['body', ['±', '÷', '×', '−', '+']],
   ] as const)('in the mode %s, disables %j', (mode, disabled) => {
     mount(() => h(CalculatorKeypad, { mode }))
     expect(texts('button:disabled')).toEqual(disabled)
@@ -150,6 +151,7 @@ describe('CalculatorKeypad', () => {
   it.each([
     ['calculate', 'すべて消す'],
     ['edit', '選んだ数を 0 にする'],
+    ['body', '選んだ欄を消す'],
   ] as const)('in the mode %s, names C %s', (mode, label) => {
     mount(() => h(CalculatorKeypad, { mode }))
     expect(root.querySelector('.key')?.getAttribute('aria-label')).toBe(label)
