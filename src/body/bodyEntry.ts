@@ -38,6 +38,11 @@ function isEntryKey(key: CalculatorKey): key is Exclude<EditKey, 'toggleSign'> {
   return isEditKey(key) && key !== 'toggleSign'
 }
 
+/** The keys that do something here. */
+export function isBodyKey(key: CalculatorKey): boolean {
+  return isEntryKey(key) || key === 'equals'
+}
+
 function pressEntryKey(entry: string, key: CalculatorKey): string {
   if (!isEntryKey(key)) return entry
   switch (key) {

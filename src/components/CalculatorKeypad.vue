@@ -1,16 +1,21 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+import { isBodyKey } from '../body/bodyEntry'
 import type { CalculatorKey } from '../calc/calculatorInput'
 import { isEditKey } from '../calc/formulaEdit'
 
 type KeyButton = { key: CalculatorKey; text: string; label?: string; look?: string }
 
-/** `edit` leaves only the keys that change a number. */
-type KeypadMode = 'calculate' | 'edit'
+/** `edit` leaves only the keys that change a number. In `body`, the key = goes to the next box. */
+type KeypadMode = 'calculate' | 'edit' | 'body'
 
-defineProps<{ mode: KeypadMode }>()
+const { mode } = defineProps<{ mode: KeypadMode }>()
 const emit = defineEmits<{ press: [key: CalculatorKey] }>()
 
-const buttons: KeyButton[] = [
+const equals: KeyButton = { key: 'equals', text: '=', label: '計算する', look: 'equals' }
+const next: KeyButton = { key: 'equals', text: '次へ', label: '次の欄へ', look: 'equals next' }
+
+const buttons = computed<KeyButton[]>(() => [
   { key: 'clear', text: 'C', look: 'edit' },
   { key: 'backspace', text: '⌫', label: '1文字消す', look: 'edit' },
   { key: 'toggleSign', text: '±', label: 'プラスとマイナスを切り替える', look: 'edit' },
@@ -30,12 +35,18 @@ const buttons: KeyButton[] = [
   { key: '0', text: '0' },
   { key: '00', text: '00' },
   { key: 'decimalPoint', text: '.', label: '小数点', look: 'point' },
-  { key: 'equals', text: '=', label: '計算する', look: 'equals' },
-]
+  mode === 'body' ? next : equals,
+])
 const clearLabels = {
   calculate: 'すべて消す',
   edit: '選んだ数を 0 にする',
+  body: '選んだ欄を消す',
 } satisfies Record<KeypadMode, string>
+const isEnabled = {
+  calculate: () => true,
+  edit: isEditKey,
+  body: isBodyKey,
+} satisfies Record<KeypadMode, (key: CalculatorKey) => boolean>
 </script>
 
 <template>
@@ -46,7 +57,7 @@ const clearLabels = {
       type="button"
       :class="['key', look]"
       :aria-label="key === 'clear' ? clearLabels[mode] : label"
-      :disabled="mode === 'edit' && !isEditKey(key)"
+      :disabled="!isEnabled[mode](key)"
       @click="emit('press', key)"
     >
       {{ text }}
@@ -83,6 +94,11 @@ const clearLabels = {
 .operator,
 .equals {
   font-size: 2rem;
+}
+
+.next {
+  font-size: 1.125rem;
+  font-weight: 600;
 }
 
 .operator {
