@@ -141,6 +141,7 @@ describe('switching between the pages', () => {
     expect(document.activeElement).toBe(name)
 
     await type('8')
+    name.focus()
     await swipe('.key', -100)
     expect(document.activeElement).not.toBe(name)
     await type('9')
