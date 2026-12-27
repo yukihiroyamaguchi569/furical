@@ -52,6 +52,14 @@ describe('FormulaEditor', () => {
     expect(texts('output')).toEqual(['8,500'])
   })
 
+  it('has an icon and a name on each of the two buttons', () => {
+    mountEditor(lunch)
+    const actions = [...root.querySelectorAll('.action')]
+    expect(actions.map((button) => button.getAttribute('aria-label'))).toEqual(['やめる', '決定'])
+    const icons = actions.map((button) => button.querySelectorAll('svg[aria-hidden=true]').length)
+    expect(icons).toEqual([1, 1])
+  })
+
   it('tells which number was pressed, and 決定 and やめる', () => {
     const events = mountEditor(lunch)
     root.querySelectorAll<HTMLButtonElement>('.chip')[2]?.click()

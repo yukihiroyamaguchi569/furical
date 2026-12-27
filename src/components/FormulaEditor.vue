@@ -73,14 +73,21 @@ watch(
       </template>
     </div>
     <div class="row">
-      <button type="button" class="action" @click="emit('cancel')">やめる</button>
+      <button type="button" class="action" aria-label="やめる" @click="emit('cancel')">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <button
         type="button"
         class="action confirm"
+        aria-label="決定"
         :disabled="answer === null"
         @click="emit('confirm', name)"
       >
-        決定
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4.5 12.5l5 5L19.5 7" />
+        </svg>
       </button>
       <div class="result">
         <output v-if="answer !== null" class="value" :style="{ '--chars': answer.length }">{{
@@ -189,11 +196,20 @@ watch(
 }
 
 .action {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
   height: 2.75rem;
-  padding: 0 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
+  padding: 0;
+}
+
+.icon {
+  width: 1.375rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .confirm {
