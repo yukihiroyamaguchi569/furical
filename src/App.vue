@@ -1,14 +1,17 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { emptyBody } from './body/bodyEntry'
 import BodyPage from './BodyPage.vue'
 import CalculatorPage from './CalculatorPage.vue'
-import PageSwitch, { type Page } from './components/PageSwitch.vue'
+import PageSwitch, { pages, type Page } from './components/PageSwitch.vue'
 import { swipeDirection, type Point } from './components/swipe'
 import type { GetStorage } from './notes/notesStorage'
 
 defineProps<{ getStorage: GetStorage; createId: () => string }>()
 
 const page = ref<Page>('calculator')
+const place = computed(() => pages.findIndex((choice) => choice.page === page.value))
+const body = ref(emptyBody)
 let swipeStart: Point | null = null
 
 /** A second finger is a fast typist or a pinch. In a text box, a finger moves the cursor. */
@@ -27,7 +30,8 @@ function endSwipe(event: TouchEvent) {
   // Without this, the key or note where the swipe started could be pressed.
   if (event.cancelable) event.preventDefault()
   finishTyping(event)
-  page.value = direction === 'left' ? 'body' : 'calculator'
+  const next = pages[place.value + (direction === 'left' ? 1 : -1)]
+  if (next) page.value = next.page
 }
 
 /** iOS keeps the keyboard open when something other than a control is tapped. */
@@ -46,13 +50,14 @@ function finishTyping(event: Event) {
     @touchcancel="swipeStart = null"
   >
     <PageSwitch :page="page" @show="page = $event" />
-    <div class="pages" :class="{ body: page === 'body' }">
+    <div class="pages" :style="{ '--place': place }">
       <CalculatorPage
         :get-storage="getStorage"
         :create-id="createId"
         :inert="page !== 'calculator'"
       />
-      <BodyPage :inert="page !== 'body'" />
+      <BodyPage v-model="body" topic="weight" :inert="page !== 'weight'" />
+      <BodyPage v-model="body" topic="kidney" :inert="page !== 'kidney'" />
     </div>
   </main>
 </template>
@@ -78,13 +83,14 @@ body {
 }
 
 .screen {
+  --switch-width: 9.5rem;
   box-sizing: border-box;
   height: 100dvh;
   max-width: 30rem;
   margin: 0 auto;
   padding-top: env(safe-area-inset-top);
   position: relative;
-  /* Not even a focus may scroll the other page into view. Safari before 16 only knows hidden. */
+  /* Not even a focus may scroll another page into view. Safari before 16 only knows hidden. */
   overflow: hidden;
   overflow: clip;
   /* Leaves the sideways moves to the swipe. */
@@ -95,16 +101,19 @@ body {
 }
 
 .pages {
-  /* As wide as the shadow of the calculator, which must not reach the other page. */
+  /* As wide as the shadow of the calculator, which must not reach the next page. */
   --between: 2rem;
   display: flex;
   gap: var(--between);
   height: 100%;
+  transform: translateX(calc(var(--place) * (-100% - var(--between))));
   transition: transform 0.25s;
 }
 
-.pages.body {
-  transform: translateX(calc(-100% - var(--between)));
+@media (max-width: 374px) {
+  .screen {
+    --switch-width: 8.25rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

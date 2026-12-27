@@ -2,15 +2,19 @@ import type { CalculatorKey, DigitKey } from '../calc/calculatorInput'
 import { isEditKey, type EditKey } from '../calc/formulaEdit'
 import type { BodyValues, Sex } from './bodyFigures'
 
-/** In the order of the key 次へ. */
-export const bodyFields = ['height', 'weight', 'age', 'creatinine'] as const
-export type BodyField = (typeof bodyFields)[number]
+/** The boxes of each page, in the order of the key 次へ. The weight is the same on both. */
+export const topicFields = {
+  weight: ['height', 'weight'],
+  kidney: ['age', 'weight', 'creatinine'],
+} as const
+export type BodyTopic = keyof typeof topicFields
+export type BodyField = (typeof topicFields)[BodyTopic][number]
 
-/** The keys change the selected field. An entry is the text as typed, and '' when it is empty. */
+/** The keys change the selected field of the page. An entry is the text as typed, and '' when it is empty. */
 export type BodyState = {
   entries: Record<BodyField, string>
   sex: Sex | null
-  selected: BodyField
+  selected: Record<BodyTopic, BodyField>
 }
 
 /** The widest that fits the box on a narrow screen. */
@@ -19,18 +23,24 @@ const MAX_ENTRY_DIGITS = 5
 export const emptyBody: BodyState = {
   entries: { height: '', weight: '', age: '', creatinine: '' },
   sex: null,
-  selected: 'height',
+  selected: { weight: 'height', kidney: 'age' },
+}
+
+export function selectField(state: BodyState, topic: BodyTopic, field: BodyField): BodyState {
+  return { ...state, selected: { ...state.selected, [topic]: field } }
 }
 
 /** Returns the state after one key press. The key = is 次へ here, and an operator does nothing. */
-export function pressBodyKey(state: BodyState, key: CalculatorKey): BodyState {
-  const { entries, selected } = state
-  if (key === 'equals') return { ...state, selected: fieldAfter(selected) }
-  return { ...state, entries: { ...entries, [selected]: pressEntryKey(entries[selected], key) } }
+export function pressBodyKey(state: BodyState, topic: BodyTopic, key: CalculatorKey): BodyState {
+  const field = state.selected[topic]
+  if (key === 'equals') return selectField(state, topic, fieldAfter(topic, field))
+  const entry = pressEntryKey(state.entries[field], key)
+  return { ...state, entries: { ...state.entries, [field]: entry } }
 }
 
-function fieldAfter(field: BodyField): BodyField {
-  return bodyFields[bodyFields.indexOf(field) + 1] ?? bodyFields[0]
+function fieldAfter(topic: BodyTopic, field: BodyField): BodyField {
+  const fields: readonly BodyField[] = topicFields[topic]
+  return fields[fields.indexOf(field) + 1] ?? topicFields[topic][0]
 }
 
 /** The keys that change the selected box. No figure of the body is negative. */

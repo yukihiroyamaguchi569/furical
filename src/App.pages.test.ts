@@ -36,8 +36,10 @@ async function tap(selector: string) {
 /** Presses the keys with these texts on the page in view. */
 async function type(...texts: string[]) {
   const keys = [...root.querySelectorAll<HTMLElement>('.page:not([inert]) .keypad button')]
-  for (const text of texts) keys.find((key) => key.textContent?.trim() === text)?.click()
-  await nextTick()
+  for (const text of texts) {
+    keys.find((key) => key.textContent?.trim() === text)?.click()
+    await nextTick()
+  }
 }
 
 /** The names of the pages that can be used, by the switch and by what is not inert. */
@@ -48,7 +50,9 @@ const shown = () => [
   ),
 ]
 const onCalculator = ['電卓', '電卓']
-const onBody = ['からだ', 'からだの計算']
+const onWeight = ['体重', '体重の計算']
+const onKidney = ['腎機能', '腎機能の計算']
+const entry = '.page:not([inert]) .entry'
 
 type Finger = { clientX: number; clientY: number }
 
@@ -71,21 +75,27 @@ describe('switching between the pages', () => {
   it('starts with the calculator, and shows the page that is pressed', async () => {
     expect(shown()).toEqual(onCalculator)
     await tap('.switch button:last-child')
-    expect(shown()).toEqual(onBody)
+    expect(shown()).toEqual(onKidney)
     await tap('.switch button:last-child')
-    expect(shown()).toEqual(onBody)
+    expect(shown()).toEqual(onKidney)
+    await tap('.switch button:nth-child(2)')
+    expect(shown()).toEqual(onWeight)
     await tap('.switch button:first-child')
     expect(shown()).toEqual(onCalculator)
   })
 
-  it('follows a swipe, and stays at the ends', async () => {
+  it('follows a swipe to the page beside, and stays at the ends', async () => {
     await swipe('.key', 100)
     expect(shown()).toEqual(onCalculator)
     await swipe('.key', -100)
-    expect(shown()).toEqual(onBody)
-    await swipe('.entry', -100)
-    expect(shown()).toEqual(onBody)
-    await swipe('.entry', 100)
+    expect(shown()).toEqual(onWeight)
+    await swipe(entry, -100)
+    expect(shown()).toEqual(onKidney)
+    await swipe(entry, -100)
+    expect(shown()).toEqual(onKidney)
+    await swipe(entry, 100)
+    expect(shown()).toEqual(onWeight)
+    await swipe(entry, 100)
     expect(shown()).toEqual(onCalculator)
   })
 
@@ -119,12 +129,16 @@ describe('switching between the pages', () => {
     await tap('.note')
     await type('1', '2', '+', '3')
     await swipe('.key', -100)
-    await type('1', '7', '0')
-    await swipe('.entry', 100)
+    await type('1', '7', '0', '次へ', '6', '5')
+    await swipe(entry, -100)
+    await type('6', '0', '次へ', '次へ', '1')
+    expect(find(entry).getAttribute('aria-label')).toBe('年齢 60歳')
+    await swipe(entry, 100)
+    await swipe(entry, 100)
     expect(find('.formula').textContent).toBe('12 + 3')
     expect(find('.note').getAttribute('aria-pressed')).toBe('true')
     await swipe('.key', -100)
-    expect(find('.entry').getAttribute('aria-label')).toBe('身長 170cm')
+    expect(find(entry).getAttribute('aria-label')).toBe('身長 170cm')
     expect(fake.items()).toEqual(saved)
   })
 
