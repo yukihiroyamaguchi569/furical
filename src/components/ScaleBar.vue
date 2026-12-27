@@ -1,11 +1,20 @@
 <script setup lang="ts">
 import { bandIndex, scalePosition } from '../body/scale'
 
-/** A picture only: what it shows must also be told in words. There is a bound between two labels. */
-defineProps<{ labels: string[]; bounds: number[]; value: number | null }>()
+/** There is a bound between two labels. The mark is a picture only, so the value must be told elsewhere. */
+defineProps<{ name: string; labels: string[]; bounds: number[]; value: number | null }>()
+
+/** The bands in words, for a screen reader. */
+function describe(labels: string[], bounds: number[]): string {
+  const ranges = labels.map((label, index) =>
+    index === 0 ? `${label} ${bounds[0]} 未満` : `${label} ${bounds[index - 1]} 以上`,
+  )
+  return ranges.join('、')
+}
 </script>
 
 <template>
+  <p class="spoken">{{ name }} の区分: {{ describe(labels, bounds) }}</p>
   <div class="scale" aria-hidden="true">
     <div class="row marks">
       <span
@@ -36,6 +45,16 @@ defineProps<{ labels: string[]; bounds: number[]; value: number | null }>()
 </template>
 
 <style scoped>
+.spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .row {
   position: relative;
 }

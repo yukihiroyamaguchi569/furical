@@ -41,17 +41,16 @@ const limits = computed(() => [
       >
     </p>
     <ScaleBar
+      :name="scale.name"
       :labels="scale.labels"
       :bounds="scale.bounds"
       :value="topic === 'weight' ? figures.bmi : figures.egfr"
     />
-    <p class="spoken">{{ scale.name }} の境目 {{ scale.bounds.join('、') }}</p>
   </div>
 </template>
 
 <style scoped>
 .standards {
-  position: relative;
   padding: 0.75rem 0.875rem 0.5rem;
   border-radius: 0.75rem;
   background: var(--panel);
@@ -72,17 +71,6 @@ const limits = computed(() => [
   font-size: 1rem;
   font-weight: 600;
   color: var(--ink);
-}
-
-/* The bounds under the picture, for a screen reader. */
-.spoken {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 @media (max-height: 700px) {
