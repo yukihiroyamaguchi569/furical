@@ -10,7 +10,10 @@ describe('bodyFigures', () => {
       bmi: 22.5,
       bmiClass: '普通体重',
       standardWeight: 63.6,
+      underweightBelow: 53.5,
+      obeseFrom: 72.3,
       egfr: 67.2,
+      gfrCategory: { below: 90, code: 'G2', name: '正常または軽度低下' },
       ccr: 80.2,
     })
   })
@@ -22,7 +25,10 @@ describe('bodyFigures', () => {
       bmi: 20,
       bmiClass: '普通体重',
       standardWeight: 52.9,
+      underweightBelow: 44.4,
+      obeseFrom: 60.1,
       egfr: 62.1,
+      gfrCategory: { below: 90, code: 'G2', name: '正常または軽度低下' },
       ccr: 55,
     })
   })
@@ -46,27 +52,43 @@ describe('bodyFigures', () => {
     expect(bodyFigures({ ...empty, height: 100, weight })).toMatchObject({ bmi, bmiClass })
   })
 
+  // For a man of 60 years. The eGFR goes down as the creatinine goes up.
+  it.each([
+    [0.1, 743.8, 'G1'],
+    [0.689, 90, 'G1'],
+    [0.69, 89.9, 'G2'],
+    [0.999, 60, 'G2'],
+    [1, 59.9, 'G3a'],
+    [1.3, 45, 'G3a'],
+    [1.301, 44.9, 'G3b'],
+    [1.88, 30, 'G3b'],
+    [1.885, 29.9, 'G4'],
+    [3.535, 15, 'G4'],
+    [3.557, 14.9, 'G5'],
+  ])('with a creatinine of %d, shows an eGFR of %d and puts it in %s', (creatinine, egfr, code) => {
+    expect(bodyFigures({ ...man, creatinine })).toMatchObject({ egfr, gfrCategory: { code } })
+  })
+
   it('tells nothing without values', () => {
-    const none = { bmi: null, bmiClass: null, standardWeight: null, egfr: null, ccr: null }
-    expect(bodyFigures(empty)).toEqual(none)
+    expect(Object.values(bodyFigures(empty)).every((value) => value === null)).toBe(true)
   })
 
   it.each([
-    ['height', ['egfr', 'ccr']],
-    ['weight', ['standardWeight', 'egfr']],
-    ['age', ['bmi', 'bmiClass', 'standardWeight']],
-    ['creatinine', ['bmi', 'bmiClass', 'standardWeight']],
-    ['sex', ['bmi', 'bmiClass', 'standardWeight']],
+    ['height', ['egfr', 'gfrCategory', 'ccr']],
+    ['weight', ['standardWeight', 'underweightBelow', 'obeseFrom', 'egfr', 'gfrCategory']],
+    ['age', ['bmi', 'bmiClass', 'standardWeight', 'underweightBelow', 'obeseFrom']],
+    ['creatinine', ['bmi', 'bmiClass', 'standardWeight', 'underweightBelow', 'obeseFrom']],
+    ['sex', ['bmi', 'bmiClass', 'standardWeight', 'underweightBelow', 'obeseFrom']],
   ] as const)('without the %s, tells only %j', (missing, told) => {
     const figures = Object.entries(bodyFigures({ ...man, [missing]: null }))
     expect(figures.filter(([, value]) => value !== null).map(([name]) => name)).toEqual(told)
   })
 
   it('has no class and no kidney figures below 18', () => {
-    const child = { bmi: 22.5, bmiClass: null, standardWeight: 63.6, egfr: null, ccr: null }
-    expect(bodyFigures({ ...man, age: 17 })).toEqual(child)
-    expect(bodyFigures({ ...man, age: 17.9 })).toEqual(child)
-    expect(bodyFigures({ ...man, age: 0 })).toEqual(child)
+    const child = { bmi: 22.5, bmiClass: null, egfr: null, gfrCategory: null, ccr: null }
+    expect(bodyFigures({ ...man, age: 17 })).toMatchObject(child)
+    expect(bodyFigures({ ...man, age: 17.9 })).toMatchObject(child)
+    expect(bodyFigures({ ...man, age: 0 })).toMatchObject(child)
     expect(bodyFigures({ ...man, age: 18 })).toMatchObject({
       bmiClass: '普通体重',
       egfr: 95,
@@ -75,13 +97,13 @@ describe('bodyFigures', () => {
   })
 
   it.each([
-    [{ height: 0 }, { bmi: null, bmiClass: null, standardWeight: null }],
+    [{ height: 0 }, { bmi: null, standardWeight: null, underweightBelow: null, obeseFrom: null }],
     [{ weight: 0 }, { bmi: null, bmiClass: null, ccr: null }],
     [
       { height: 0, weight: 0 },
       { bmi: null, bmiClass: null, standardWeight: null },
     ],
-    [{ creatinine: 0 }, { egfr: null, ccr: null }],
+    [{ creatinine: 0 }, { egfr: null, gfrCategory: null, ccr: null }],
     [{ age: 140 }, { ccr: null }],
     [{ age: 141 }, { ccr: null }],
     [{ weight: 0.01 }, { bmi: null, bmiClass: null, ccr: null }],
